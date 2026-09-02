@@ -1,7 +1,7 @@
 # Copyright (c) 2025 Onomondo ApS & sysmocom - s.f.m.c. GmbH. All rights reserved.
 # SPDX-License-Identifier: AGPL-3.0-only
 
-cmake_minimum_required(VERSION 3.13...3.19 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20.0 FATAL_ERROR)
 project(ipa VERSION 0.0.2 LANGUAGES C) # x-release-please-version
 
 option(ENABLE_SANITIZE "Compile with address sanitizer enabled" OFF)
@@ -35,7 +35,18 @@ if(USE_SYSTEM_HEAP AND NOT MEM_EMIT_DEBUG)
   add_definitions(-DIPA_USE_SYSTEM_HEAP)
 endif()
 
-add_subdirectory(src)
-
-include(CTest)
-add_subdirectory(tests)
+if(TARGET zephyr_interface)
+  # Built inside a Zephyr application that add_subdirectory()s this tree; the
+  # platform port supplies http/scard, so only the libraries are built.
+  zephyr_library()
+  if(USE_SYSTEM_HEAP AND NOT MEM_EMIT_DEBUG)
+    # Global: the platform port includes mem.h too.
+    zephyr_compile_definitions(IPA_USE_SYSTEM_HEAP)
+  endif()
+  add_subdirectory_ifdef(CONFIG_ONOMONDO_IPA src)
+  zephyr_include_directories(include)
+else()
+  add_subdirectory(src)
+  include(CTest)
+  add_subdirectory(tests)
+endif()
