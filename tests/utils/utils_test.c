@@ -95,6 +95,9 @@ void ipa_parse_btlv_hdr_test(void)
 	uint8_t _len3_form[] = { 0xA1, 0x83, 0x01, 0x23, 0x45, 0xAA };
 	/* truncated: long form announcing 2 length bytes but only 1 present */
 	uint8_t _truncated[] = { 0x5A, 0x82, 0x01 };
+	/* cut off after the tag */
+	uint8_t _tag_only[] = { 0x5A };
+	uint8_t _tag2_only[] = { 0xBF, 0x36 };
 	struct ipa_buf *buf;
 	size_t len = 0;
 	uint16_t tag = 0;
@@ -115,6 +118,14 @@ void ipa_parse_btlv_hdr_test(void)
 	IPA_FREE(buf);
 
 	buf = ipa_buf_alloc_data(sizeof(_truncated), _truncated);
+	assert(ipa_parse_btlv_hdr(&len, &tag, buf) == 0);
+	IPA_FREE(buf);
+
+	buf = ipa_buf_alloc_data(sizeof(_tag_only), _tag_only);
+	assert(ipa_parse_btlv_hdr(&len, &tag, buf) == 0);
+	IPA_FREE(buf);
+
+	buf = ipa_buf_alloc_data(sizeof(_tag2_only), _tag2_only);
 	assert(ipa_parse_btlv_hdr(&len, &tag, buf) == 0);
 	IPA_FREE(buf);
 
