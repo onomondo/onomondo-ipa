@@ -16,6 +16,11 @@ if (ENABLE_SANITIZE)
   add_link_options(-fsanitize=address)
 endif()
 
+if (ENABLE_FUZZ)
+  add_compile_options(-fsanitize=fuzzer-no-link,address)
+  add_link_options(-fsanitize=address)
+endif()
+
 if(SHOW_ASN_OUTPUT)
   add_definitions(-DSHOW_ASN_OUTPUT)
 endif()
