@@ -6,9 +6,7 @@ include_directories(${PROJECT_SOURCE_DIR}/include)
 add_executable(fuzz_ber_decode fuzz_ber_decode.c)
 set_property(TARGET fuzz_ber_decode PROPERTY C_STANDARD 99)
 target_compile_options(fuzz_ber_decode PRIVATE -Wall)
-# libasn first: the driver itself only calls libasn, whose allocator calls resolve
-# to the ipa_port_* defaults in libipa, and GNU ld scans archives left to right.
-target_link_libraries(fuzz_ber_decode libasn libipa)
+target_link_libraries(fuzz_ber_decode libasn)
 
 if(ENABLE_FUZZ)
   # Real libFuzzer binary (clang): -fsanitize=fuzzer provides main().
