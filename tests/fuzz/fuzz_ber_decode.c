@@ -15,7 +15,6 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <BoundProfilePackage.h>
 #include <EUICCInfo2.h>
 #include <EsipaMessageFromEimToIpa.h>
@@ -31,8 +30,6 @@ static const asn_TYPE_descriptor_t *const roots[] = {
 	&asn_DEF_RetrieveNotificationsListResponse,
 	&asn_DEF_ProfileInstallationResult,
 };
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {

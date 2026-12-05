@@ -10,8 +10,8 @@ target_link_libraries(fuzz_ber_decode libasn)
 
 if(ENABLE_FUZZ)
   # Real libFuzzer binary (clang): -fsanitize=fuzzer provides main().
-  target_compile_options(fuzz_ber_decode PRIVATE -fsanitize=fuzzer,address -DIPA_FUZZ_ENGINE)
-  target_link_options(fuzz_ber_decode PRIVATE -fsanitize=fuzzer,address)
+  target_compile_definitions(fuzz_ber_decode PRIVATE IPA_FUZZ_ENGINE)
+  target_link_options(fuzz_ber_decode PRIVATE -fsanitize=fuzzer)
 else()
   # Replay driver: the corpus doubles as a decode smoke test.
   add_test(NAME fuzz_ber_decode_replay

@@ -23,5 +23,4 @@ jobs:
           cmake --build build -j"$(nproc)" --target fuzz_ber_decode
       - name: Fuzz (60 s)
         run: |
-          mkdir -p corpus-work && cp tests/fuzz/corpus/* corpus-work/
-          ./build/tests/fuzz/fuzz_ber_decode -max_total_time=60 -print_final_stats=1 corpus-work
+          ./build/tests/fuzz/fuzz_ber_decode -max_total_time=60 -print_final_stats=1 tests/fuzz/corpus
