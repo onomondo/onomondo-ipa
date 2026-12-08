@@ -64,10 +64,10 @@ static struct SGP32_ProfileInfoListResponse *convert_res_to_sgp32(struct Profile
 			sgp32_res->choice.profileInfoListError = SGP32_ProfileInfoListError_incorrectInputValues;
 			break;
 		default:
-			sgp32_res->choice.profileInfoListError = ProfileInfoListError_undefinedError;
+			sgp32_res->choice.profileInfoListError = SGP32_ProfileInfoListError_undefinedError;
 		}
-		break;
 		sgp32_res->present = SGP32_ProfileInfoListResponse_PR_profileInfoListError;
+		break;
 	default:
 		sgp32_res->present = SGP32_ProfileInfoListResponse_PR_NOTHING;
 	}
