@@ -10,7 +10,7 @@ function(ipa_add_test name)
   cmake_parse_arguments(ARG "ERR;NO_OK" "" "LIBS;SOURCES;ARGS" ${ARGN})
   add_executable(${name} ${name}.c ${ARG_SOURCES})
   set_property(TARGET ${name} PROPERTY C_STANDARD 99)
-  target_compile_options(${name} PRIVATE -Wall)
+  target_compile_options(${name} PRIVATE -Wall -UNDEBUG) # the checks are assert()s
   target_include_directories(${name} PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/include)
   target_link_libraries(${name} PRIVATE ${ARG_LIBS})
   if(M32)
