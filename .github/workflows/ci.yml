@@ -48,3 +48,12 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+      # -O2 because gcc only reports uninitialised use when it optimises.
+      - name: Build with -Wextra -Werror
+        if: matrix.compiler == 'gcc'
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          cmake -S . -B build-wextra "-DCMAKE_C_FLAGS=-O2 -Wall -Wextra -Werror"
+          cmake --build build-wextra --parallel
