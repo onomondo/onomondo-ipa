@@ -9,7 +9,9 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <onomondo/ipa/utils.h>
+#include <onomondo/ipa/ipad.h>
 #include "src/ipa/libipa/utils.h"
+#include "src/ipa/libipa/context.h"
 
 void ipa_tag_in_taglist_test(void)
 {
@@ -51,9 +53,42 @@ void ipa_tag_in_taglist_test(void)
 	IPA_FREE(tag_list);
 }
 
+/* Only the complete nvstate loads, every truncation gives a fresh state (the sanitizer catches a read past the
+ * blob). */
+void nvstate_truncated_test(void)
+{
+	struct ipa_config cfg = { 0 };
+	uint8_t eim_cfg[] = { 0xBF, 0x55, 0x00 };
+	struct ipa_context *ctx = ipa_new_ctx(&cfg, NULL);
+	struct ipa_buf *saved;
+	struct ipa_buf *cut;
+	size_t len;
+
+	ctx->nvstate.iot_euicc_emu.association_token_counter = 7;
+	ctx->nvstate.iot_euicc_emu.eim_cfg_ber = ipa_buf_alloc_data(sizeof(eim_cfg), eim_cfg);
+	saved = ipa_free_ctx(ctx);
+
+	for (len = 0; len <= saved->len; len++) {
+		cut = ipa_buf_alloc_data(len, saved->data);
+		ctx = ipa_new_ctx(&cfg, cut);
+		if (len == saved->len) {
+			assert(ctx->nvstate.iot_euicc_emu.association_token_counter == 7);
+			assert(ctx->nvstate.iot_euicc_emu.eim_cfg_ber->len == sizeof(eim_cfg));
+		} else {
+			assert(ctx->nvstate.iot_euicc_emu.association_token_counter == 0);
+			assert(!ctx->nvstate.iot_euicc_emu.eim_cfg_ber);
+		}
+		ipa_buf_free(ipa_free_ctx(ctx));
+		ipa_buf_free(cut);
+	}
+
+	ipa_buf_free(saved);
+}
+
 int main(int argc, char **argv)
 {
 	ipa_tag_in_taglist_test();
+	nvstate_truncated_test();
 	return 0;
 }
 

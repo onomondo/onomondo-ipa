@@ -189,7 +189,8 @@ static inline void ipa_buf_assign(struct ipa_buf *buf, const uint8_t *data, size
 
 /*! Deserialize ipa_buf from a buffer (data may come from a file or similar).
  *  \param[in] data user provided memory with serialized ipa_buf.
- *  \param[in] len length of the user provided memory that contains the serialied ipa_buf. */
+ *  \param[in] len length of the user provided memory that contains the serialied ipa_buf.
+ *  \returns pointer to newly allocated ipa_buf object, NULL when the memory holds no complete ipa_buf. */
 static inline struct ipa_buf *ipa_buf_deserialize(uint8_t *data, size_t len)
 {
 	/*! An ipa_buf is serialized by writing its header to a file and append its data section directly after. Since
@@ -197,19 +198,24 @@ static inline struct ipa_buf *ipa_buf_deserialize(uint8_t *data, size_t len)
 	 *  sufficient to pass the pointer to the ipa_buf object to memcpy and use sizeof(*buf) + buf->data_len as
 	 *  length. */
 
-	struct ipa_buf *buf_serialized;
+	struct ipa_buf buf_serialized;
 	struct ipa_buf *buf;
 
-	/* This will give us an almost working ipa_buf (the data pointer will be stale) */
-	buf_serialized = (struct ipa_buf *)data;
+	/* This will give us an almost working ipa_buf (the data pointer will be stale). The header is copied since
+	 * data may not be aligned. */
+	if (len < sizeof(buf_serialized))
+		return NULL;
+	memcpy(&buf_serialized, data, sizeof(buf_serialized));
+	if (buf_serialized.data_len > len - sizeof(buf_serialized) || buf_serialized.len > buf_serialized.data_len)
+		return NULL;
 
 	/* First we allocate a new buffer from the data in the serialzed buffer. We cannot trust the data pointer since
 	 * this serialzed buffer may have come from a different process on a different machine, so we must calculate
 	 * the beginning of the data ourselves. We also must be suere to copy the complete memory. */
-	buf = ipa_buf_alloc_data(buf_serialized->data_len, (uint8_t *)buf_serialized + sizeof(*buf_serialized));
+	buf = ipa_buf_alloc_data(buf_serialized.data_len, data + sizeof(buf_serialized));
 
 	/* The original buffer may not have utilized all the available memory, so we restore the length. */
-	buf->len = buf_serialized->len;
+	buf->len = buf_serialized.len;
 
 	return buf;
 }
