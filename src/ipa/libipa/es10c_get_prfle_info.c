@@ -40,7 +40,7 @@ static struct SGP32_ProfileInfoListResponse *convert_res_to_sgp32(struct Profile
 {
 	struct SGP32_ProfileInfoListResponse *sgp32_res;
 	struct ProfileInfo *prfle_info_item;
-	unsigned int i;
+	int i;
 
 	if (!res)
 		return NULL;
@@ -133,7 +133,7 @@ static int dec_get_prfle_info_res_sgp32(struct ipa_es10c_get_prfle_info_res *res
 /* Find the currently active profile */
 static void find_currently_active_prfle(struct ipa_es10c_get_prfle_info_res *res)
 {
-	unsigned int i;
+	int i;
 	struct ProfileInfo *prfle_info;
 	res->currently_active_prfle = NULL;
 
@@ -206,7 +206,7 @@ error:
  *  \param[in] res pointer to function result. */
 void ipa_es10c_get_prfle_info_res_free(struct ipa_es10c_get_prfle_info_res *res)
 {
-	unsigned int i;
+	int i;
 
 	if (!res)
 		return;

@@ -41,6 +41,8 @@ void ipa_logp(uint32_t subsys, uint32_t level, const char *file, int line, const
 {
 	va_list ap;
 
+	(void)file;
+	(void)line;
 	if (!(ipa_log_mask & (1 << subsys)))
 		return;
 

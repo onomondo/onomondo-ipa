@@ -212,8 +212,9 @@ struct EuiccResultData *iot_emo_do_getRAT_psmo(struct ipa_context *ctx, const st
 	struct EuiccResultData *euicc_result_data = IPA_ALLOC_ZERO(struct EuiccResultData);
 	struct ipa_es10b_get_rat_res *get_rat_res = NULL;
 	struct ProfilePolicyAuthorisationRule *ppr_item;
-	unsigned int i;
+	int i;
 
+	(void)getRAT_psmo;
 	euicc_result_data->present = EuiccResultData_PR_getRATResult;
 
 	get_rat_res = ipa_es10b_get_rat(ctx);
@@ -273,7 +274,7 @@ struct EuiccResultData *iot_emo_do_addEim_eco(struct ipa_context *ctx, const str
 	struct ipa_es10b_eim_cfg_data *eim_cfg_data = NULL;
 	struct ipa_es10b_add_init_eim_req add_init_eim_req = { 0 };
 	struct ipa_es10b_add_init_eim_res *add_init_eim_res = NULL;
-	unsigned int i;
+	int i;
 	struct EimConfigurationData *eim_cfg_data_item;
 
 	euicc_result_data->present = EuiccResultData_PR_addEimResult;
@@ -353,7 +354,7 @@ struct EuiccResultData *iot_emo_do_deleteEim_eco(struct ipa_context *ctx, const 
 	struct ipa_es10b_eim_cfg_data *eim_cfg_data = NULL;
 	struct ipa_es10b_add_init_eim_req add_init_eim_req = { 0 };
 	struct ipa_es10b_add_init_eim_res *add_init_eim_res = NULL;
-	unsigned int i;
+	int i;
 	struct EimConfigurationData *eim_cfg_data_item;
 	bool eimFound = false;
 
@@ -415,7 +416,7 @@ struct EuiccResultData *iot_emo_do_updateEim_eco(struct ipa_context *ctx,
 	struct ipa_es10b_eim_cfg_data *eim_cfg_data = NULL;
 	struct ipa_es10b_add_init_eim_req add_init_eim_req = { 0 };
 	struct ipa_es10b_add_init_eim_res *add_init_eim_res = NULL;
-	unsigned int i;
+	int i;
 	struct EimConfigurationData *eim_cfg_data_item;
 	struct EimConfigurationData *eim_cfg_data_item_updated = NULL;
 	bool eimFound = false;
@@ -506,7 +507,7 @@ struct EuiccResultData *iot_emo_do_listEim_eco(struct ipa_context *ctx, const st
 	struct ipa_es10b_eim_cfg_data *eim_cfg_data = NULL;
 	struct EimIdInfo *eim_id_info;
 	struct EimConfigurationData *eim_cfg_data_item;
-	unsigned int i;
+	int i;
 
 	euicc_result_data->present = EuiccResultData_PR_listEimResult;
 
@@ -557,8 +558,8 @@ struct ipa_es10b_load_euicc_pkg_res *load_euicc_pkg_iot_emu(struct ipa_context *
 	struct EuiccResultData *eco_result = NULL;
 	struct ipa_buf eim_id = { 0 };
 	struct ipa_buf euicc_sign_epr = { 0 };
-	unsigned int i;
-	const uint8_t euiccSignEPR_dummy[64] = { "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS" };
+	int i;
+	const uint8_t euiccSignEPR_dummy[] = { "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS" };
 
 	IPA_LOGP_ES10X(
 		"LoadEuiccPackage", LINFO,
@@ -581,7 +582,7 @@ struct ipa_es10b_load_euicc_pkg_res *load_euicc_pkg_iot_emu(struct ipa_context *
 			ipa_asn1c_dup(&asn_DEF_TransactionId, req->req.euiccPackageSigned.transactionId);
 	}
 	asn->choice.euiccPackageResultSigned.euiccPackageResultDataSigned.seqNumber = 0;
-	ipa_buf_assign(&euicc_sign_epr, euiccSignEPR_dummy, sizeof(euiccSignEPR_dummy));
+	ipa_buf_assign(&euicc_sign_epr, euiccSignEPR_dummy, sizeof(euiccSignEPR_dummy) - 1);
 	IPA_COPY_IPA_BUF_TO_ASN(&asn->choice.euiccPackageResultSigned.euiccSignEPR, &euicc_sign_epr);
 
 	/* Go through the list of PSMOs and ECOs and execute the corresponding iot_emo_do... functions */
@@ -668,7 +669,7 @@ error:
 /* Check if the euicc package that we have just executed has done any changes to the currently selected profile */
 static bool check_for_profile_change(const struct EuiccPackageResult *res)
 {
-	unsigned int i;
+	int i;
 	struct EuiccResultData *euicc_result_data;
 	if (!res)
 		return false;
@@ -702,7 +703,7 @@ static bool check_for_profile_change(const struct EuiccPackageResult *res)
 /* Check if the euicc package contains an enable PSMO that has the rollback flag set */
 static bool check_for_rollback_flag(const struct EuiccPackageRequest *req)
 {
-	unsigned int i;
+	int i;
 	struct Psmo *psmo;
 	if (!req)
 		return false;

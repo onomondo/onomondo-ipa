@@ -231,6 +231,8 @@ void ipa_asn1c_dump(const struct asn_TYPE_descriptor_s *td, const void *struct_p
 
 	IPA_FREE(buf.printbuf);
 #else
+	(void)td;
+	(void)struct_ptr;
 	IPA_LOGP(log_subsys, log_level,
 		 "%s (decoded ASN.1 output omitted, compile with -DSHOW_ASN_OUTPUT to display decoed ASN.1)\n",
 		 indent_str);

@@ -130,7 +130,7 @@ int complete_eim_cfg(struct ipa_context *ctx, struct EimConfigurationData *eim_c
 struct AddInitialEimRequest *complete_eim_cfg_list(struct ipa_context *ctx, const struct AddInitialEimRequest *req)
 {
 	struct AddInitialEimRequest *req_dup;
-	unsigned int i;
+	int i;
 	int rc;
 
 	req_dup = ipa_asn1c_dup(&asn_DEF_AddInitialEimRequest, req);
@@ -152,8 +152,9 @@ struct AddInitialEimResponse *generate_add_init_eim_response(struct ipa_context 
 {
 	struct AddInitialEimResponse *res = IPA_ALLOC_ZERO(struct AddInitialEimResponse);
 	struct AddInitialEimResponse__addInitialEimOk__Member *add_init_eim_item;
-	unsigned int i;
+	int i;
 
+	(void)ctx;
 	assert(res);
 	res->present = AddInitialEimResponse_PR_addInitialEimOk;
 	for (i = 0; i < req->eimConfigurationDataList.list.count; i++) {
