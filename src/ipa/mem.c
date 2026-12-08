@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-/* Tracking implementation of the memory port (contract in mem.h), linked when
- * MEM_EMIT_DEBUG is on. Zero sizes are bumped to 1: malloc(0) may return NULL
- * and realloc(ptr, 0) may free-and-return-NULL, both of which would break the
- * contract. */
+/* Linux host implementation of the memory port (contract in mem.h) that tracks
+ * heap usage, linked when MEM_EMIT_DEBUG is on. Zero sizes are bumped to 1:
+ * malloc(0) may return NULL and realloc(ptr, 0) may free-and-return-NULL, both
+ * of which would break the contract. */
 
 #undef NDEBUG
 #include <assert.h>
