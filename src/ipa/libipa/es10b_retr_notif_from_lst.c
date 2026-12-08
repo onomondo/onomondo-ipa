@@ -27,7 +27,7 @@
 void convert_notification_list(struct SGP32_RetrieveNotificationsListResponse__notificationList *lst_out,
 			       const struct RetrieveNotificationsListResponse__notificationList *lst_in)
 {
-	unsigned int i;
+	int i;
 	struct PendingNotification *pending_notif_item;
 	struct SGP32_PendingNotification *sgp32_pending_notif_item;
 
@@ -182,12 +182,14 @@ static struct ipa_buf *enc_retr_notif_from_lst_req(const struct ipa_es10b_retr_n
 		}
 	} else {
 		/* Use native search_criteria as provided by caller */
-		search_criteria.present = req->search_criteria.present;
 		switch (req->search_criteria.present) {
 		case SGP32_RetrieveNotificationsListRequest__searchCriteria_PR_seqNumber:
+			search_criteria.present = RetrieveNotificationsListRequest__searchCriteria_PR_seqNumber;
 			search_criteria.choice.seqNumber = req->search_criteria.choice.seqNumber;
 			break;
 		case SGP32_RetrieveNotificationsListRequest__searchCriteria_PR_profileManagementOperation:
+			search_criteria.present =
+				RetrieveNotificationsListRequest__searchCriteria_PR_profileManagementOperation;
 			search_criteria.choice.profileManagementOperation =
 				req->search_criteria.choice.profileManagementOperation;
 			break;
@@ -238,7 +240,7 @@ static struct ipa_buf *enc_retr_notif_from_lst_req_sgp32(const struct ipa_es10b_
 		default:
 			IPA_LOGP_ES10X("RetrieveNotificationsList", LERROR,
 				       "empty searchCriteria in IpaEuiccDataRequest!\n");
-			search_criteria.present = RetrieveNotificationsListRequest__searchCriteria_PR_NOTHING;
+			search_criteria.present = SGP32_RetrieveNotificationsListRequest__searchCriteria_PR_NOTHING;
 			break;
 		}
 	} else {

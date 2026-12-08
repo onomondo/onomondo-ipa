@@ -27,7 +27,7 @@
 
 static int remove_notifications(struct ipa_context *ctx, struct EimAcknowledgements *eim_acknowledgements)
 {
-	unsigned int i;
+	int i;
 	int rc;
 
 	/* In case the eIM Has not requested to remove any pending notifications, so there is nothing to do
@@ -73,7 +73,8 @@ int ipa_proc_eucc_pkg_dwnld_exec_onset(struct ipa_context *ctx, struct ipa_proc_
 	 * (it possibly does not hurt when the notification list is always included, even when it is empty.) */
 	retr_notif_from_lst_req.search_criteria.choice.seqNumber =
 		res->load_euicc_pkg_res->res->choice.euiccPackageResultSigned.euiccPackageResultDataSigned.seqNumber;
-	retr_notif_from_lst_req.search_criteria.present = RetrieveNotificationsListRequest__searchCriteria_PR_seqNumber;
+	retr_notif_from_lst_req.search_criteria.present =
+		SGP32_RetrieveNotificationsListRequest__searchCriteria_PR_seqNumber;
 	retr_notif_from_lst_res = ipa_es10b_retr_notif_from_lst(ctx, &retr_notif_from_lst_req);
 	if (!retr_notif_from_lst_res)
 		goto error;

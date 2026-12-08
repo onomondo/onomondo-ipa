@@ -224,7 +224,7 @@ static struct ipa_buf *enc_each_of_sequenceOf86(const BoundProfilePackage_86tlv_
 
 struct ipa_bpp_segments *ipa_bpp_segments_encode(const struct BoundProfilePackage *bpp)
 {
-	unsigned int i;
+	int i;
 	struct ipa_bpp_segments *segments = NULL;
 	struct ipa_buf *segment = NULL;
 	size_t segment_count = 3 + bpp->sequenceOf88.list.count + 2 + bpp->sequenceOf86.list.count;

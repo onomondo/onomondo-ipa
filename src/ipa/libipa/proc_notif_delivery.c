@@ -30,7 +30,7 @@ int ipa_notif_delivery(struct ipa_context *ctx)
 	struct ipa_es10b_retr_notif_from_lst_req retr_notif_from_lst_req = { 0 };
 	struct ipa_es10b_retr_notif_from_lst_res *retr_notif_from_lst_res = NULL;
 	struct ipa_esipa_handle_notif_req handle_notif_req = { 0 };
-	unsigned int i;
+	int i;
 	int rc;
 	long seq_number;
 
@@ -51,12 +51,12 @@ int ipa_notif_delivery(struct ipa_context *ctx)
 	}
 
 	for (i = 0; i < retr_notif_from_lst_res->sgp32_res->choice.notificationList.list.count; i++) {
-		IPA_LOGP(SIPA, LERROR, "Delivery of notification No.%u:\n", i);
+		IPA_LOGP(SIPA, LERROR, "Delivery of notification No.%d:\n", i);
 		handle_notif_req.pending_notification =
 			retr_notif_from_lst_res->sgp32_res->choice.notificationList.list.array[i];
 		rc = ipa_esipa_handle_notif(ctx, &handle_notif_req);
 		if (rc < 0)
-			IPA_LOGP(SIPA, LERROR, "Delivery of notification No.%u failed, will try again later!\n", i);
+			IPA_LOGP(SIPA, LERROR, "Delivery of notification No.%d failed, will try again later!\n", i);
 		else {
 			switch (handle_notif_req.pending_notification->present) {
 			case SGP32_PendingNotification_PR_profileInstallationResult:
@@ -72,7 +72,7 @@ int ipa_notif_delivery(struct ipa_context *ctx)
 			default:
 				/* This should not happen, the eUICC should only return the two notification types listed above */
 				IPA_LOGP(SIPA, LERROR,
-					 "Unknown type of notification, removal of notification No.%u failed\n", i);
+					 "Unknown type of notification, removal of notification No.%d failed\n", i);
 			}
 		}
 	}

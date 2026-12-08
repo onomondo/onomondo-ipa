@@ -25,7 +25,7 @@
 
 void convert_get_eim_cfg_data(struct ipa_es10b_eim_cfg_data *res)
 {
-	unsigned int i;
+	int i;
 	asn_enc_rval_t rc;
 
 	/* Nothing to convert */

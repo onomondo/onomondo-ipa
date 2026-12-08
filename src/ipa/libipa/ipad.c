@@ -122,7 +122,7 @@ static void nvstate_deserialize(struct ipa_nvstate *nvstate, struct ipa_buf *nvs
 		IPA_LOGP(
 			SIPA, LERROR,
 			"cannot deserialize non volatile state with mismatching version number %u (expected version: %u)\n",
-			nvstate->version, IPA_NVSTATE_VERSION);
+			(unsigned int)nvstate->version, IPA_NVSTATE_VERSION);
 		nvstate_reset(nvstate);
 		return;
 	}
