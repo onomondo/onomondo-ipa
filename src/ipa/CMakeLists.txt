@@ -19,6 +19,10 @@ if(MEM_EMIT_DEBUG)
   endif()
 endif()
 
+if(NOT USE_SYSTEM_HEAP AND NOT MEM_EMIT_DEBUG)
+  message(WARNING "USE_SYSTEM_HEAP=OFF: the ipa tool and the tests link only if ipa_port_* are provided (see include/onomondo/ipa/mem.h)")
+endif()
+
 include_directories(include /usr/include/PCSC)
 add_executable(ipa main.c)
 set_property(TARGET ipa PROPERTY C_STANDARD 99)
