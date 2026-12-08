@@ -3,6 +3,9 @@
 
 enable_testing()
 
+# The port stubs and main() ignore their parameters.
+add_compile_options(-Wno-unused-parameter)
+
 # ipa_add_test(<name> [ERR] [NO_OK] [LIBS <lib>...] [SOURCES <src>...] [ARGS <arg>...]) builds <name>.c and
 # SOURCES and runs it with ARGS in a fresh <name>.run directory. Its stdout must match <name>.ok, unless NO_OK;
 # with ERR, its stderr must match <name>.err.

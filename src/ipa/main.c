@@ -131,6 +131,7 @@ void save_nvstate_to_file(char *path, struct ipa_buf *nvstate)
 
 static void sig_usr1(int signum)
 {
+	(void)signum;
 	running = false;
 }
 
