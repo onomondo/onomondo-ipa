@@ -80,7 +80,12 @@ struct ipa_buf *nvstate_deserialize_ipa_buf(uint8_t **nvstate_data, size_t *nvst
 {
 	struct ipa_buf *buf;
 
-	buf = ipa_buf_deserialize(*nvstate_data, *nvstate_data_len);
+	/* *nvstate_data is NULL once a member did not fit the remaining data */
+	buf = *nvstate_data ? ipa_buf_deserialize(*nvstate_data, *nvstate_data_len) : NULL;
+	if (!buf) {
+		*nvstate_data = NULL;
+		return NULL;
+	}
 
 	*nvstate_data += buf->data_len + sizeof(*buf);
 	*nvstate_data_len -= (buf->data_len + sizeof(*buf));
@@ -106,6 +111,9 @@ static void nvstate_deserialize(struct ipa_nvstate *nvstate, struct ipa_buf *nvs
 		return;
 	}
 
+	if (nvstate_bin->len < sizeof(*nvstate))
+		goto bad_length;
+
 	/* deserialize statically allocated struct members and check version */
 	memcpy((uint8_t *)nvstate, nvstate_bin->data, sizeof(*nvstate));
 	nvstate_data = nvstate_bin->data + sizeof(*nvstate);
@@ -123,6 +131,11 @@ static void nvstate_deserialize(struct ipa_nvstate *nvstate, struct ipa_buf *nvs
 	nvstate->iot_euicc_emu.eim_cfg_ber = nvstate_deserialize_ipa_buf(&nvstate_data, &nvstate_data_len);
 	nvstate->iot_euicc_emu.auto_enable.smdp_oid = nvstate_deserialize_ipa_buf(&nvstate_data, &nvstate_data_len);
 	nvstate->iot_euicc_emu.auto_enable.smdp_address = nvstate_deserialize_ipa_buf(&nvstate_data, &nvstate_data_len);
+	if (nvstate_data)
+		return;
+bad_length:
+	IPA_LOGP(SIPA, LERROR, "cannot deserialize non volatile state of unexpected length\n");
+	nvstate_reset(nvstate);
 }
 
 /*! Read eIM configuration from eUICC and pick a suitable eIM.
