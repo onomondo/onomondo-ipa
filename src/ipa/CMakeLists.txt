@@ -4,6 +4,9 @@
 add_subdirectory(libasn)
 add_subdirectory(libipa)
 
+# Generated code.
+target_compile_options(libasn PRIVATE -Wno-error)
+
 add_library(http STATIC http.c)
 add_library(scard STATIC scard.c)
 
