@@ -57,3 +57,23 @@ jobs:
         run: |
           cmake -S . -B build-wextra "-DCMAKE_C_FLAGS=-O2 -Wall -Wextra -Werror"
           cmake --build build-wextra --parallel
+
+  cross-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Embedded Toolchain
+        uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
+
+      # The options nrf-ipa builds the library with
+      - name: Configure and build
+        run: |
+          cmake -S . -B build-m33 -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_C_COMPILER=arm-none-eabi-gcc \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY "-DCMAKE_C_FLAGS=-mcpu=cortex-m33 -Os -Wall -Wextra -Werror" \
+            -DUSE_SYSTEM_HEAP=OFF
+          cmake --build build-m33 --target libipa --parallel
+          find build-m33 -name '*.a' -exec arm-none-eabi-size -t {} +
