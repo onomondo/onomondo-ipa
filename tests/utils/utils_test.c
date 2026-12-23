@@ -12,6 +12,7 @@
 #include <onomondo/ipa/ipad.h>
 #include "src/ipa/libipa/utils.h"
 #include "src/ipa/libipa/context.h"
+#include <GetEimPackageResponse.h>
 
 void ipa_tag_in_taglist_test(void)
 {
@@ -137,10 +138,41 @@ void ipa_parse_btlv_hdr_test(void)
 	IPA_FREE(buf);
 }
 
+/* An empty string from an ASN.1 struct may have no buffer */
+void ipa_asn1c_consume_bytes_cb_test(void)
+{
+	struct ipa_buf *buf = NULL;
+
+	assert(ipa_asn1c_consume_bytes_cb(NULL, 0, &buf) == 0 && !buf);
+	assert(ipa_asn1c_consume_bytes_cb("ab", 2, &buf) == 0);
+	assert(ipa_asn1c_consume_bytes_cb(NULL, 0, &buf) == 0);
+	assert(buf->len == 2 && memcmp(buf->data, "ab", 2) == 0);
+	IPA_FREE(buf);
+}
+
+/* An unknown element is skipped by its length. The messages are DER, so an indefinite one is refused: it would be skipped
+ * by recursion, as deep as the peer nests it. */
+void nested_unknown_test(void)
+{
+	/* [79] CHOICE { [102] unknown, with elements nested as deep as they go } */
+	static uint8_t nested[200000] = { 0xbf, 0x4f, 0x83, 0x03, 0x0d, 0x3a, 0xbf, 0x66, 0x80 };
+	void *st = NULL;
+	size_t n;
+
+	for (n = 9; n + 1 < sizeof(nested); n += 2) {
+		nested[n] = 0x30;
+		nested[n + 1] = 0x80;
+	}
+	assert(ber_decode(NULL, &asn_DEF_GetEimPackageResponse, &st, nested, sizeof(nested)).code == RC_FAIL);
+	ASN_STRUCT_FREE(asn_DEF_GetEimPackageResponse, st);
+}
+
 int main(int argc, char **argv)
 {
 	ipa_tag_in_taglist_test();
 	nvstate_truncated_test();
+	nested_unknown_test();
+	ipa_asn1c_consume_bytes_cb_test();
 	ipa_parse_btlv_hdr_test();
 	return 0;
 }

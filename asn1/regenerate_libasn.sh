@@ -33,3 +33,4 @@ echo 'endif()' >> CMakeLists.txt
 cd ../../../
 patch -p1 < ./asn1/0001-PKIX1Explicit88-remove-broken-constraint-check-in-Ce.patch
 patch -p1 < ./asn1/0001-asn_internal-use-custom-memory-allocator-functions.patch
+patch -p1 < ./asn1/0002-ber_skip_length-no-indefinite-length.patch
