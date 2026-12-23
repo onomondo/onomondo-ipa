@@ -58,6 +58,7 @@ jobs:
           cmake -S . -B build-wextra "-DCMAKE_C_FLAGS=-O2 -Wall -Wextra -Werror"
           cmake --build build-wextra --parallel
 
+  # The library as a firmware builds it
   cross-compile:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -66,14 +67,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Embedded Toolchain
-        uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
-
-      # The options nrf-ipa builds the library with
-      - name: Configure and build
+      - name: Install dependencies
         run: |
-          cmake -S . -B build-m33 -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_C_COMPILER=arm-none-eabi-gcc \
-            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY "-DCMAKE_C_FLAGS=-mcpu=cortex-m33 -Os -Wall -Wextra -Werror" \
-            -DUSE_SYSTEM_HEAP=OFF
-          cmake --build build-m33 --target libipa --parallel
-          find build-m33 -name '*.a' -exec arm-none-eabi-size -t {} +
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
+
+      # nosys.specs is newlib. -Werror=implicit also holds for libasn, which turns -Werror off.
+      - name: Build with newlib and picolibc
+        run: |
+          for libc in nosys picolibc; do
+            cmake -S . -B build-$libc -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_C_COMPILER=arm-none-eabi-gcc -DUSE_SYSTEM_HEAP=OFF \
+              "-DCMAKE_C_FLAGS=-mcpu=cortex-m33 --specs=$libc.specs -std=c99 -Os -Wall -Wextra -Werror -Werror=implicit"
+            cmake --build build-$libc --target libipa --parallel
+          done
+
+      # Only a link shows a function that the C library declares but does not have, such as sleep().
+      - name: Link with an empty port
+        run: |
+          printf 'void %s() {}\n' ipa_sleep ipa_http_{init,req,close,free} ipa_scard_{init,reset,atr,transceive,free} \
+            ipa_port_{malloc,calloc,realloc,free} > port.c
+          echo 'int ipa_poll(); int main() { return ipa_poll(); }' >> port.c
+          arm-none-eabi-gcc -mcpu=cortex-m33 --specs=picolibc.specs --oslib=dummyhost port.c \
+            build-picolibc/src/ipa/lib{ipa,asn}/*.a
+
+      - name: Compile the public headers as C++
+        run: |
+          printf '#include "%s"\n' include/onomondo/ipa/*.h |
+            arm-none-eabi-g++ -Iinclude -Wall -Wextra -Werror -fsyntax-only -x c++ -
