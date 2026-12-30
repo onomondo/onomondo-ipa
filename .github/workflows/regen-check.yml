@@ -1,0 +1,36 @@
+# The committed libasn must be exactly what asn1/regenerate_libasn.sh writes.
+name: libasn regen check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Ubuntu 24.04 has asn1c 0.9.28 only.
+      - name: Build asn1c 0.9.29
+        run: |
+          curl -fsSL -o asn1c.tar.gz https://github.com/vlm/asn1c/releases/download/v0.9.29/asn1c-0.9.29.tar.gz
+          echo "a8b7b60475357285ac7250f0f3452d0c7555abffa50e1226a0a671df715cc9ff  asn1c.tar.gz" | sha256sum -c
+          tar xzf asn1c.tar.gz
+          cd asn1c-0.9.29
+          ./configure --prefix="$HOME/asn1c"
+          make -j"$(nproc)"
+          make install
+
+      - name: Regenerate and compare
+        run: |
+          PATH="$HOME/asn1c/bin:$PATH" asn1/regenerate_libasn.sh
+          git add -A -- src/ipa asn1
+          git diff --cached --exit-code
