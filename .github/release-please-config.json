@@ -5,7 +5,8 @@
       "release-type": "simple",
       "initial-version": "0.0.1",
       "extra-files": [
-        { "type": "generic", "path": "CMakeLists.txt" }
+        { "type": "generic", "path": "CMakeLists.txt" },
+        { "type": "generic", "path": "include/onomondo/ipa/http_hdr.h" }
       ]
     }
   }

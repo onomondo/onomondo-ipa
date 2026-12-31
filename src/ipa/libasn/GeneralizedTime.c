@@ -69,6 +69,10 @@ static struct tm *gmtime_r(const time_t *tloc, struct tm *result) {
  */
 #ifdef	HAVE_TM_GMTOFF
 #define	GMTOFF(tm)	((tm).tm_gmtoff)
+#elif	defined(__NEWLIB__) && !defined(__CYGWIN__)
+/* newlib, picolibc: UTC unless the application sets TZ. newlib has no timegm(). */
+#define	GMTOFF(tm)	0
+#define	timegm	mktime
 #else	/* HAVE_TM_GMTOFF */
 #define	GMTOFF(tm)	(-timezone)
 #endif	/* HAVE_TM_GMTOFF */
@@ -81,7 +85,7 @@ static struct tm *gmtime_r(const time_t *tloc, struct tm *result) {
 #pragma message( "  if you want to use asn_GT2time() or asn_UT2time().")
 #pragma message( "PLEASE STOP AND READ!")
 #else
-#if	(defined(_EMULATE_TIMEGM) || !defined(HAVE_TM_GMTOFF))
+#if	(defined(_EMULATE_TIMEGM) || !defined(HAVE_TM_GMTOFF)) && !defined(timegm)
 #warning "PLEASE STOP AND READ!"
 #warning "  timegm() is implemented via getenv(\"TZ\")/setenv(\"TZ\"), which may be not thread-safe."
 #warning "  "
@@ -178,7 +182,7 @@ asn_TYPE_operation_t asn_OP_GeneralizedTime = {
 	GeneralizedTime_print,
 	GeneralizedTime_compare,
 	OCTET_STRING_decode_ber,    /* Implemented in terms of OCTET STRING */
-	GeneralizedTime_encode_der,
+	OCTET_STRING_encode_der,    /* As stored: a date is part of signed data */
 	OCTET_STRING_decode_xer_utf8,
 	GeneralizedTime_encode_xer,
 #ifdef	ASN_DISABLE_OER_SUPPORT

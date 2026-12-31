@@ -31,20 +31,6 @@ asn1c -fcompound-names -no-gen-example -no-gen-OER -no-gen-PER -fno-constraints 
 # Remove file(s) we do not need
 rm ./Makefile.am.libasncodec
 
-# Generate CMakeLists.txt
-echo "#CAUTION: autgenerated file, do not change, see "`basename $0` > CMakeLists.txt
-echo 'add_library(libasn STATIC' >> CMakeLists.txt
-printf '%s\n' *.h *.c | LC_ALL=C sort >> CMakeLists.txt
-echo ')' >> CMakeLists.txt
-echo 'target_include_directories(libasn PUBLIC ${CMAKE_SOURCE_DIR}/include PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})' >> CMakeLists.txt
-echo '# PUBLIC: without them the headers include OER files that are not generated.' >> CMakeLists.txt
-echo 'target_compile_definitions(libasn PUBLIC ASN_DISABLE_OER_SUPPORT ASN_DISABLE_PER_SUPPORT)' >> CMakeLists.txt
-echo 'target_compile_options(libasn PRIVATE -Wall)' >> CMakeLists.txt
-echo 'if (M32)' >> CMakeLists.txt
-echo '  set_target_properties(libasn PROPERTIES COMPILE_FLAGS "-m32" LINK_FLAGS "-m32")' >> CMakeLists.txt
-echo 'endif()' >> CMakeLists.txt
-
-
 # Re-apply patches to generated sourcecode
 cd "$ROOT"
 for p in ./asn1/0*.patch; do

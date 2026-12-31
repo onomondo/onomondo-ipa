@@ -57,31 +57,21 @@ error:
  *  \returns 0 on success, negative on error. */
 int ipa_es10c_get_eid(struct ipa_context *ctx, uint8_t *eid)
 {
-	struct ipa_buf *es10b_req = NULL;
 	struct ipa_buf *es10b_res = NULL;
 	struct GetEuiccDataRequest get_euicc_data_req = { 0 };
 	int rc = -EINVAL;
 
 	get_euicc_data_req.tagList.buf = (uint8_t *)"\x5A";
 	get_euicc_data_req.tagList.size = 1;
-	es10b_req = ipa_es10x_req_enc(&asn_DEF_GetEuiccDataRequest, &get_euicc_data_req, "GetEID");
-	if (!es10b_req) {
-		IPA_LOGP_ES10X("GetEID", LERROR, "unable to encode ES10b request\n");
+	es10b_res = ipa_es10x_transceive(ctx, &asn_DEF_GetEuiccDataRequest, &get_euicc_data_req, "GetEID");
+	if (!es10b_res)
 		goto error;
-	}
-
-	es10b_res = ipa_euicc_transceive_es10x(ctx, es10b_req);
-	if (!es10b_res) {
-		IPA_LOGP_ES10X("GetEID", LERROR, "no ES10b response\n");
-		goto error;
-	}
 
 	rc = dec_get_euicc_data_res(eid, es10b_res);
 	if (rc < 0)
 		goto error;
 
 error:
-	IPA_FREE(es10b_req);
 	IPA_FREE(es10b_res);
 	return rc;
 }

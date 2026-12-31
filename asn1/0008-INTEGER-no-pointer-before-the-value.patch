@@ -1,0 +1,22 @@
+From: Benjamin Bruun <bb@onomondo.com>
+Subject: [PATCH] INTEGER: no pointer in front of the value
+
+On a little endian machine the loop stopped at a pointer to the octet before
+the value. GCC 14 warns about it (-Warray-bounds) in a build without LTO.
+
+diff --git a/src/ipa/libasn/INTEGER.c b/src/ipa/libasn/INTEGER.c
+--- a/src/ipa/libasn/INTEGER.c
++++ b/src/ipa/libasn/INTEGER.c
+@@ -973,9 +973,9 @@
+ 		}
+ 		break;
+ 	}
+-	/* Copy the integer body */
+-	for(bp = buf, pend1 += add; p != pend1; p += add)
+-		*bp++ = *p;
++	/* Copy the integer body, with no pointer in front of value */
++	for(bp = buf, *bp++ = *p; p != pend1;)
++		*bp++ = *(p += add);
+ 
+ 	if(st->buf) FREEMEM(st->buf);
+ 	st->buf = buf;

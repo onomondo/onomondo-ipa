@@ -1,0 +1,71 @@
+From: Benjamin Bruun <bb@onomondo.com>
+Subject: [PATCH] skeletons: build with an embedded libc (newlib, picolibc)
+
+- asn_system.h: sys_ntohl() without <netinet/in.h>.
+- GeneralizedTime.c: newlib and picolibc have neither tm_gmtoff nor timezone,
+  and newlib has no timegm(). Their mktime() works in UTC as long as the
+  application does not set TZ. DER-encode a time as stored: it is only ever part
+  of signed data, and the canonical form needs that code.
+- asn_bit_data.c: %zu gets a size_t.
+---
+diff --git a/src/ipa/libasn/GeneralizedTime.c b/src/ipa/libasn/GeneralizedTime.c
+--- a/src/ipa/libasn/GeneralizedTime.c
++++ b/src/ipa/libasn/GeneralizedTime.c
+@@ -69,6 +69,10 @@
+  */
+ #ifdef	HAVE_TM_GMTOFF
+ #define	GMTOFF(tm)	((tm).tm_gmtoff)
++#elif	defined(__NEWLIB__) && !defined(__CYGWIN__)
++/* newlib, picolibc: UTC unless the application sets TZ. newlib has no timegm(). */
++#define	GMTOFF(tm)	0
++#define	timegm	mktime
+ #else	/* HAVE_TM_GMTOFF */
+ #define	GMTOFF(tm)	(-timezone)
+ #endif	/* HAVE_TM_GMTOFF */
+@@ -81,7 +85,7 @@
+ #pragma message( "  if you want to use asn_GT2time() or asn_UT2time().")
+ #pragma message( "PLEASE STOP AND READ!")
+ #else
+-#if	(defined(_EMULATE_TIMEGM) || !defined(HAVE_TM_GMTOFF))
++#if	(defined(_EMULATE_TIMEGM) || !defined(HAVE_TM_GMTOFF)) && !defined(timegm)
+ #warning "PLEASE STOP AND READ!"
+ #warning "  timegm() is implemented via getenv(\"TZ\")/setenv(\"TZ\"), which may be not thread-safe."
+ #warning "  "
+@@ -178,7 +182,7 @@
+ 	GeneralizedTime_print,
+ 	GeneralizedTime_compare,
+ 	OCTET_STRING_decode_ber,    /* Implemented in terms of OCTET STRING */
+-	GeneralizedTime_encode_der,
++	OCTET_STRING_encode_der,    /* As stored: a date is part of signed data */
+ 	OCTET_STRING_decode_xer_utf8,
+ 	GeneralizedTime_encode_xer,
+ #ifdef	ASN_DISABLE_OER_SUPPORT
+diff --git a/src/ipa/libasn/asn_bit_data.c b/src/ipa/libasn/asn_bit_data.c
+--- a/src/ipa/libasn/asn_bit_data.c
++++ b/src/ipa/libasn/asn_bit_data.c
+@@ -41,7 +41,7 @@
+     snprintf(buf[n], sizeof(buf[n]),
+              "{m=%" ASN_PRI_SIZE " span %" ASN_PRI_SIZE "[%" ASN_PRI_SIZE
+              "..%" ASN_PRI_SIZE "] (%" ASN_PRI_SIZE ")}",
+-             pd->moved, ((uintptr_t)(pd->buffer) & 0xf), pd->nboff, pd->nbits,
++             pd->moved, (size_t)((uintptr_t)(pd->buffer) & 0xf), pd->nboff, pd->nbits,
+              pd->nbits - pd->nboff);
+     return buf[n];
+ }
+diff --git a/src/ipa/libasn/asn_system.h b/src/ipa/libasn/asn_system.h
+--- a/src/ipa/libasn/asn_system.h
++++ b/src/ipa/libasn/asn_system.h
+@@ -75,8 +75,11 @@
+ #else	/* !defined(__vxworks) */
+ 
+ #include <inttypes.h>	/* C99 specifies this file */
+-#include <netinet/in.h> /* for ntohl() */
+-#define	sys_ntohl(foo)	ntohl(foo)
++/* ntohl() without <netinet/in.h>, which an embedded libc does not have */
++static inline uint32_t sys_ntohl(uint32_t l) {
++	const uint8_t *b = (const uint8_t *)&l;
++	return (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];
++}
+ #endif	/* defined(__vxworks) */
+ 
+ #endif	/* _WIN32 */

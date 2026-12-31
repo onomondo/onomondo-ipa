@@ -75,8 +75,11 @@ typedef	unsigned int	uint32_t;
 #else	/* !defined(__vxworks) */
 
 #include <inttypes.h>	/* C99 specifies this file */
-#include <netinet/in.h> /* for ntohl() */
-#define	sys_ntohl(foo)	ntohl(foo)
+/* ntohl() without <netinet/in.h>, which an embedded libc does not have */
+static inline uint32_t sys_ntohl(uint32_t l) {
+	const uint8_t *b = (const uint8_t *)&l;
+	return (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];
+}
 #endif	/* defined(__vxworks) */
 
 #endif	/* _WIN32 */

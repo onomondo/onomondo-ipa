@@ -12,6 +12,10 @@
 #include "mem.h"
 #include "log.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /*! Get the size of an array in elements.
  *  \param[in] array array reference. */
 #define IPA_ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
@@ -61,7 +65,7 @@ struct ipa_buf {
 static inline char *ipa_buf_hexdump(const struct ipa_buf *buf)
 {
 	if (!buf)
-		return "(null)";
+		return (char *)"(null)";
 	return ipa_hexdump(buf->data, buf->len);
 }
 
@@ -75,7 +79,7 @@ void ipa_buf_hexdump_multiline(const struct ipa_buf *buf, size_t width, uint8_t 
  *  \returns pointer to newly allocated ipa_buf object. */
 static inline struct ipa_buf *ipa_buf_alloc(size_t len)
 {
-	struct ipa_buf *buf = IPA_ALLOC_N(sizeof(*buf) + len);
+	struct ipa_buf *buf = (struct ipa_buf *)IPA_ALLOC_N(sizeof(*buf) + len);
 	assert(buf);
 
 	memset(buf, 0, sizeof(*buf));
@@ -94,7 +98,7 @@ static inline struct ipa_buf *ipa_buf_alloc(size_t len)
  *  \returns pointer to newly allocated ipa_buf object. */
 static inline struct ipa_buf *ipa_buf_realloc(struct ipa_buf *buf, size_t len)
 {
-	buf = IPA_REALLOC(buf, sizeof(*buf) + len);
+	buf = (struct ipa_buf *)IPA_REALLOC(buf, sizeof(*buf) + len);
 	assert(buf);
 
 	buf->data = (uint8_t *)buf + sizeof(*buf);
@@ -228,3 +232,7 @@ static inline void ipa_buf_free(struct ipa_buf *buf)
 }
 
 size_t ipa_binary_from_hexstr(uint8_t *binary, size_t binary_len, const char *hexstr);
+
+#ifdef __cplusplus
+}
+#endif

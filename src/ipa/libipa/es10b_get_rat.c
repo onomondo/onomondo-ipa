@@ -40,33 +40,22 @@ static int dec_get_rat_res(struct ipa_es10b_get_rat_res *res, const struct ipa_b
  *  \returns pointer newly allocated struct with function result, NULL on error. */
 struct ipa_es10b_get_rat_res *ipa_es10b_get_rat(struct ipa_context *ctx)
 {
-	struct ipa_buf *es10b_req = NULL;
 	struct ipa_buf *es10b_res = NULL;
 	const struct GetRatRequest req = { 0 };
 	struct ipa_es10b_get_rat_res *res = IPA_ALLOC_ZERO(struct ipa_es10b_get_rat_res);
 	int rc;
 
-	es10b_req = ipa_es10x_req_enc(&asn_DEF_GetRatRequest, &req, "GetRAT");
-	if (!es10b_req) {
-		IPA_LOGP_ES10X("GetRAT", LERROR, "unable to encode ES10b request\n");
+	es10b_res = ipa_es10x_transceive(ctx, &asn_DEF_GetRatRequest, &req, "GetRAT");
+	if (!es10b_res)
 		goto error;
-	}
-
-	es10b_res = ipa_euicc_transceive_es10x(ctx, es10b_req);
-	if (!es10b_res) {
-		IPA_LOGP_ES10X("GetRAT", LERROR, "no ES10b response\n");
-		goto error;
-	}
 
 	rc = dec_get_rat_res(res, es10b_res);
 	if (rc < 0)
 		goto error;
 
-	IPA_FREE(es10b_req);
 	IPA_FREE(es10b_res);
 	return res;
 error:
-	IPA_FREE(es10b_req);
 	IPA_FREE(es10b_res);
 	ipa_es10b_get_rat_res_free(res);
 	return NULL;

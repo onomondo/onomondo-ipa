@@ -11,25 +11,39 @@
 #include <errno.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include "tlv.h"
 
 struct asn_TYPE_descriptor_s;
 
 /*! A mapping between human-readable string and numeric value, when forming arrays of this struct, the last entry
- *  must have member str set to NULL. */
+ *  must have member str set to NULL. The mapped values are ASN.1 result codes (0-255). Packed to 5 bytes per entry on a
+ *  32-bit target only: not every linker of a 64-bit host takes an unaligned pointer. */
+#if UINTPTR_MAX == UINT32_MAX
+struct __attribute__((packed)) num_str_map {
+#else
 struct num_str_map {
-	long num;
+#endif
+	uint8_t num;
 	const char *str;
 };
 
 const char *ipa_str_from_num(const struct num_str_map *map, long num, const char *def);
 int ipa_asn1c_consume_bytes_cb(const void *buffer, size_t size, void *priv);
+int ipa_asn1c_der_encode(const struct asn_TYPE_descriptor_s *td, const void *struct_ptr,
+			 struct ipa_buf **buf_encoded_ptr);
 void ipa_asn1c_dump(const struct asn_TYPE_descriptor_s *td, const void *struct_ptr, uint8_t indent,
 		    enum log_subsys log_subsys, enum log_level log_level);
 int ipa_cmp_case_insensitive(const char *str1, const char *str2, size_t len);
 bool ipa_tag_in_taglist(uint16_t tag, const struct ipa_buf *tag_list);
-size_t ipa_parse_btlv_hdr(size_t *len, uint16_t *tag, struct ipa_buf *buf);
-int ipa_strip_tlv_envelope(uint8_t *data, size_t data_len, uint16_t envelope_tag);
 void *ipa_asn1c_dup(const struct asn_TYPE_descriptor_s *td, const void *struct_ptr);
+
+/* Old name of ipa_tlv_tl() */
+static inline size_t ipa_parse_btlv_hdr(size_t *len, uint16_t *tag, struct ipa_buf *buf)
+{
+	size_t val_len;
+
+	return ipa_tlv_tl(buf->data, buf->len, tag, len ? len : &val_len);
+}
 
 /* \! Compare an ASN.1 string object to another ASN.1 string object.
  *  \param[in] asn1_obj1 pointer to first asn1c generated string object to compare.

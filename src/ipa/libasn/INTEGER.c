@@ -973,9 +973,9 @@ asn_imax2INTEGER(INTEGER_t *st, intmax_t value) {
 		}
 		break;
 	}
-	/* Copy the integer body */
-	for(bp = buf, pend1 += add; p != pend1; p += add)
-		*bp++ = *p;
+	/* Copy the integer body, with no pointer in front of value */
+	for(bp = buf, *bp++ = *p; p != pend1;)
+		*bp++ = *(p += add);
 
 	if(st->buf) FREEMEM(st->buf);
 	st->buf = buf;

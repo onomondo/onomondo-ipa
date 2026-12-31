@@ -32,17 +32,13 @@ static const char *level_str[_NUM_LOG_LEVEL] = {
 };
 
 /*! print a log line (called by IPA_LOGP, do not call directly).
- *  \param[in] subsys log subsystem identifier.
- *  \param[in] level log level identifier.
- *  \param[in] file source file name.
- *  \param[in] line source file line.
+ *  \param[in] subsys_level log subsystem identifier << 2 | log level identifier.
  *  \param[in] format format string (followed by arguments). */
-void ipa_logp(uint32_t subsys, uint32_t level, const char *file, int line, const char *format, ...)
+void ipa_logp(uint32_t subsys_level, const char *format, ...)
 {
+	uint32_t subsys = subsys_level >> 2, level = subsys_level & 3;
 	va_list ap;
 
-	(void)file;
-	(void)line;
 	if (!(ipa_log_mask & (1 << subsys)))
 		return;
 
@@ -50,11 +46,6 @@ void ipa_logp(uint32_t subsys, uint32_t level, const char *file, int line, const
 
 	if (level > subsys_lvl[subsys])
 		return;
-
-	/* TODO: print file and line, but make it an optional feature that
-	 * can be selected via commandline option. The reason for this is that
-	 * the unit-tests may compare the log output against .err files and
-	 * even on minor changes we would constantly upset the unit-tests. */
 
 	fprintf(stderr, "%8s %8s ", subsys_str[subsys], level_str[level]);
 	va_start(ap, format);

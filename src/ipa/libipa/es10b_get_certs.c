@@ -42,8 +42,7 @@ static int dec_get_certs_res(struct ipa_es10b_get_certs_res *res, const struct i
 		break;
 	case GetCertsResponse_PR_getCertsError:
 		res->get_certs_err = asn->choice.getCertsError;
-		IPA_LOGP_ES10X("GetCerts", LERROR, "function failed with error code %ld=%s!\n", res->get_certs_err,
-			       ipa_str_from_num(error_code_strings, res->get_certs_err, "(unknown)"));
+		IPA_ES10X_LOG_RESULT("GetCerts", IPA_ES10X_ERR, res->get_certs_err, error_code_strings);
 		break;
 	default:
 		IPA_LOGP_ES10X("GetCerts", LERROR, "unexpected response content!\n");
@@ -60,32 +59,21 @@ static int dec_get_certs_res(struct ipa_es10b_get_certs_res *res, const struct i
  *  \returns pointer newly allocated struct with function result, NULL on error. */
 struct ipa_es10b_get_certs_res *ipa_es10b_get_certs(struct ipa_context *ctx, const struct ipa_es10b_get_certs_req *req)
 {
-	struct ipa_buf *es10b_req = NULL;
 	struct ipa_buf *es10b_res = NULL;
 	struct ipa_es10b_get_certs_res *res = IPA_ALLOC_ZERO(struct ipa_es10b_get_certs_res);
 	int rc;
 
-	es10b_req = ipa_es10x_req_enc(&asn_DEF_GetCertsRequest, &req->req, "GetCerts");
-	if (!es10b_req) {
-		IPA_LOGP_ES10X("GetCerts", LERROR, "unable to encode ES10b request\n");
+	es10b_res = ipa_es10x_transceive(ctx, &asn_DEF_GetCertsRequest, &req->req, "GetCerts");
+	if (!es10b_res)
 		goto error;
-	}
-
-	es10b_res = ipa_euicc_transceive_es10x(ctx, es10b_req);
-	if (!es10b_res) {
-		IPA_LOGP_ES10X("GetCerts", LERROR, "no ES10b response\n");
-		goto error;
-	}
 
 	rc = dec_get_certs_res(res, es10b_res);
 	if (rc < 0)
 		goto error;
 
-	IPA_FREE(es10b_req);
 	IPA_FREE(es10b_res);
 	return res;
 error:
-	IPA_FREE(es10b_req);
 	IPA_FREE(es10b_res);
 	ipa_es10b_get_certs_res_free(res);
 	return NULL;
