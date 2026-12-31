@@ -30,9 +30,7 @@ static int remove_notifications(struct ipa_context *ctx, struct EimAcknowledgeme
 	int i;
 	int rc;
 
-	/* In case the eIM Has not requested to remove any pending notifications, so there is nothing to do
-	 * for us here. The eIM may use the "Notification Delivery to Notification Receivers" procedure later
-	 * to remove the pending notifications later. */
+	/* Without an acknowledgement the result stays on the eUICC. */
 	if (!eim_acknowledgements)
 		return 0;
 
@@ -128,13 +126,7 @@ int ipa_proc_eucc_pkg_dwnld_exec_onset(struct ipa_context *ctx, struct ipa_proc_
 	}
 
 	/* Step #15-17 (ES10b.RemoveNotificationFromList) */
-	/* Remove the notification for the euiccPackageResult. */
-	rc = ipa_es10b_rm_notif_from_lst(
-		ctx,
-		res->load_euicc_pkg_res->res->choice.euiccPackageResultSigned.euiccPackageResultDataSigned.seqNumber);
-	if (rc < 0)
-		goto error;
-	/* Remove the notifications that the eIM has requested to remove in the provideEimPackageResultResponse. */
+	/* Remove the result and the notifications that the eIM has acknowledged in the provideEimPackageResultResponse. */
 	rc = remove_notifications(ctx, prvde_eim_pkg_rslt_res->eim_acknowledgements);
 	if (rc < 0)
 		goto error;
