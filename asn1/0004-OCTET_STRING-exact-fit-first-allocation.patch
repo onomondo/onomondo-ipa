@@ -1,0 +1,23 @@
+From: Benjamin Bruun <bb@onomondo.com>
+Subject: [PATCH] OCTET_STRING: exact-fit first allocation in APPEND
+
+Most strings arrive in a single append, and the growth in powers of two
+gave them up to twice their size (2048 bytes for a segment of 1032).
+The first allocation is now exact (+1 for the nul), later ones double.
+---
+diff --git a/src/ipa/libasn/OCTET_STRING.c b/src/ipa/libasn/OCTET_STRING.c
+--- a/src/ipa/libasn/OCTET_STRING.c
++++ b/src/ipa/libasn/OCTET_STRING.c
+@@ -96,9 +96,9 @@ asn_TYPE_descriptor_t asn_DEF_OCTET_STRING = {
+ 		if((int)_es < 0) RETURN(RC_FAIL);			\
+ 		if(_ns <= _es) {					\
+ 			void *ptr;					\
+-			/* Be nice and round to the memory allocator */	\
+-			do { _ns = _ns ? _ns << 1 : 16; }		\
+-			    while(_ns <= _es);				\
++			/* Exact fit (+1 nul) first, then double */	\
++			if(_ns == 0) _ns = _es + 1;			\
++			else do { _ns <<= 1; } while(_ns <= _es);	\
+ 			/* int is really a typeof(st->size): */		\
+ 			if((int)_ns < 0) RETURN(RC_FAIL);		\
+ 			ptr = REALLOC(st->buf, _ns);			\
