@@ -136,6 +136,9 @@ int ipa_asn1c_consume_bytes_cb(const void *buffer, size_t size, void *priv)
 	size_t realloc_size;
 
 	assert(priv);
+	/* an empty string may come without a buffer */
+	if (!size)
+		return 0;
 	assert(buffer);
 
 	/* In case the caller didn't provide an initial buffer, we allocate one */

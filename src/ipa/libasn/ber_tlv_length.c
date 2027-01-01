@@ -68,7 +68,6 @@ ssize_t
 ber_skip_length(const asn_codec_ctx_t *opt_codec_ctx,
 		int _is_constructed, const void *ptr, size_t size) {
 	ber_tlv_len_t vlen;	/* Length of V in TLV */
-	ssize_t tl;		/* Length of L in TLV */
 	ssize_t ll;		/* Length of L in TLV */
 	size_t skip;
 
@@ -94,38 +93,9 @@ ber_skip_length(const asn_codec_ctx_t *opt_codec_ctx,
 		return skip;
 	}
 
-	/*
-	 * Indefinite length!
-	 */
-	ASN_DEBUG("Skipping indefinite length");
-	for(skip = ll, ptr = ((const char *)ptr) + ll, size -= ll;;) {
-		ber_tlv_tag_t tag;
-
-		/* Fetch the tag */
-		tl = ber_fetch_tag(ptr, size, &tag);
-		if(tl <= 0) return tl;
-
-		ll = ber_skip_length(opt_codec_ctx,
-			BER_TLV_CONSTRUCTED(ptr),
-			((const char *)ptr) + tl, size - tl);
-		if(ll <= 0) return ll;
-
-		skip += tl + ll;
-
-		/*
-		 * This may be the end of the indefinite length structure,
-		 * two consecutive 0 octets.
-		 * Check if it is true.
-		 */
-		if(((const uint8_t *)ptr)[0] == 0
-		&& ((const uint8_t *)ptr)[1] == 0)
-			return skip;
-
-		ptr = ((const char *)ptr) + tl + ll;
-		size -= tl + ll;
- 	}
-
-	/* UNREACHABLE */
+	/* The messages are DER (SGP.22, section 2.4a). An indefinite length would be
+	 * skipped by recursion, as deep as the input is nested. */
+	return -1;
 }
 
 size_t
