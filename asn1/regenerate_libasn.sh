@@ -39,6 +39,13 @@ echo ')' >> CMakeLists.txt
 echo 'target_include_directories(libasn PUBLIC ${CMAKE_SOURCE_DIR}/include PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})' >> CMakeLists.txt
 echo '# PUBLIC: without them the headers include OER files that are not generated.' >> CMakeLists.txt
 echo 'target_compile_definitions(libasn PUBLIC ASN_DISABLE_OER_SUPPORT ASN_DISABLE_PER_SUPPORT)' >> CMakeLists.txt
+echo '# Wire codecs (BER/DER) are all the library consumes; XER, compare, random-fill' >> CMakeLists.txt
+echo '# and the constraint-failure message strings (never consumed - no ctfailcb) are' >> CMakeLists.txt
+echo '# compiled out. print_struct is the SHOW_ASN_OUTPUT debug facility.' >> CMakeLists.txt
+echo 'target_compile_definitions(libasn PUBLIC ASN_DISABLE_XER_SUPPORT ASN_DISABLE_COMPARE_SUPPORT ASN_DISABLE_RFILL_SUPPORT ASN_DISABLE_CONSTRAINT_MSG)' >> CMakeLists.txt
+echo 'if (NOT SHOW_ASN_OUTPUT)' >> CMakeLists.txt
+echo '  target_compile_definitions(libasn PUBLIC ASN_DISABLE_PRINT_SUPPORT)' >> CMakeLists.txt
+echo 'endif()' >> CMakeLists.txt
 echo 'target_compile_options(libasn PRIVATE -Wall)' >> CMakeLists.txt
 echo 'if (M32)' >> CMakeLists.txt
 echo '  set_target_properties(libasn PROPERTIES COMPILE_FLAGS "-m32" LINK_FLAGS "-m32")' >> CMakeLists.txt
