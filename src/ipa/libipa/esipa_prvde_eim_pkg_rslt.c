@@ -69,6 +69,10 @@ struct ipa_esipa_prvde_eim_pkg_rslt_res *dec_prvde_eim_pkg_rslt_res(const struct
 	struct EsipaMessageFromEimToIpa *msg_to_ipa = NULL;
 	struct ipa_esipa_prvde_eim_pkg_rslt_res *res = NULL;
 
+	/* An eIM with nothing to acknowledge may leave out the body (HTTP status 204) */
+	if (msg_to_ipa_encoded->len == 0)
+		return IPA_ALLOC_ZERO(struct ipa_esipa_prvde_eim_pkg_rslt_res);
+
 	msg_to_ipa = ipa_esipa_msg_to_ipa_dec(msg_to_ipa_encoded, "ProvideEimPackageResult",
 					      EsipaMessageFromEimToIpa_PR_provideEimPackageResultResponse);
 	if (!msg_to_ipa)
