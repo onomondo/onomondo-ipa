@@ -7,6 +7,11 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define IPA_LEN_FQDN 255
 #define IPA_LEN_TAC 4
@@ -72,8 +77,13 @@ struct ipa_config {
 	/*! ID number of the cardreader that interfaces the eUICC */
 	unsigned int reader_num;
 
-	/*! Number of the logical channel that is used to communicate with the ISD-R */
+	/*! Logical channel towards the ISD-R: any value but 0 lets the eUICC assign one (MANAGE CHANNEL, GlobalPlatform
+	 *  Card Specification). 0 uses the basic channel, which SGP.22, section 5.7.1 does not allow: for tests. */
 	uint8_t euicc_channel;
+
+	/*! Send the last ES10x STORE DATA block as a Case 4 command (Le '00', SGP.22, section 5.7.2) so that the
+	 *  terminal fetches the response. For transports that take APDUs (a modem); leave off for a T=0 TPDU reader. */
+	bool es10x_case4;
 
 	/*! Enable IoT eUICC emulation.
 	 *  This IPAd also supports the use of consumer eUICCs, which have a slightly different interface. When the
@@ -97,3 +107,7 @@ int ipa_euicc_mem_rst(struct ipa_context *ctx, bool operatnl_profiles, bool test
 int ipa_poll(struct ipa_context *ctx);
 void ipa_close(struct ipa_context *ctx);
 struct ipa_buf *ipa_free_ctx(struct ipa_context *ctx);
+
+#ifdef __cplusplus
+}
+#endif

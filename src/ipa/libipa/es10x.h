@@ -14,8 +14,24 @@ struct asn_TYPE_descriptor_s;
 
 #define IPA_ES10X_VERSION_LEN 3
 
+/* ipa_es10x_log_result() flag */
+#define IPA_ES10X_ERR 1 /* rc is an error code (else: status code, 0 means success) */
+
+struct num_str_map;
+void ipa_es10x_log_result(const char *function_name, int flags, long rc, const struct num_str_map *map);
+
+/*! Log the result code of an ES10x function. A macro, so the map is dropped when logging is compiled out. */
+#define IPA_ES10X_LOG_RESULT(function_name, flags, rc, map)                  \
+	do {                                                                 \
+		if ((int)LERROR <= IPA_LOG_MAX_LEVEL)                        \
+			ipa_es10x_log_result(function_name, flags, rc, map); \
+	} while (0)
+
 void *ipa_es10x_res_dec(const struct asn_TYPE_descriptor_s *td, const struct ipa_buf *es10x_res_encoded,
 			const char *function_name);
+struct ipa_context;
+struct ipa_buf *ipa_es10x_transceive(struct ipa_context *ctx, const struct asn_TYPE_descriptor_s *td,
+				     const void *es10x_req_decoded, const char *function_name);
 struct ipa_buf *ipa_es10x_req_enc(const struct asn_TYPE_descriptor_s *td, const void *es10x_req_decoded,
 				  const char *function_name);
 

@@ -40,34 +40,23 @@ static int dec_get_euicc_cfg_addr(struct ipa_es10a_euicc_cfg_addr *euicc_cfg_add
  *  \returns pointer newly allocated struct with function result, NULL on error. */
 struct ipa_es10a_euicc_cfg_addr *ipa_es10a_get_euicc_cfg_addr(struct ipa_context *ctx)
 {
-	struct ipa_buf *es10a_req = NULL;
 	struct ipa_buf *es10a_res = NULL;
 	struct ipa_es10a_euicc_cfg_addr *euicc_cfg_addr = IPA_ALLOC_ZERO(struct ipa_es10a_euicc_cfg_addr);
 	struct EuiccConfiguredAddressesRequest get_euicc_cfg_addr_req = { 0 };
 	int rc;
 
-	es10a_req = ipa_es10x_req_enc(&asn_DEF_EuiccConfiguredAddressesRequest, &get_euicc_cfg_addr_req,
-				      "GetEuiccConfiguredAddresses");
-	if (!es10a_req) {
-		IPA_LOGP_ES10X("GetEuiccConfiguredAddresses", LERROR, "unable to encode ES10a request\n");
+	es10a_res = ipa_es10x_transceive(ctx, &asn_DEF_EuiccConfiguredAddressesRequest, &get_euicc_cfg_addr_req,
+					 "GetEuiccConfiguredAddresses");
+	if (!es10a_res)
 		goto error;
-	}
-
-	es10a_res = ipa_euicc_transceive_es10x(ctx, es10a_req);
-	if (!es10a_res) {
-		IPA_LOGP_ES10X("GetEuiccConfiguredAddresses", LERROR, "no ES10a response\n");
-		goto error;
-	}
 
 	rc = dec_get_euicc_cfg_addr(euicc_cfg_addr, es10a_res);
 	if (rc < 0)
 		goto error;
 
-	IPA_FREE(es10a_req);
 	IPA_FREE(es10a_res);
 	return euicc_cfg_addr;
 error:
-	IPA_FREE(es10a_req);
 	IPA_FREE(es10a_res);
 	ipa_es10a_get_euicc_cfg_addr_free(euicc_cfg_addr);
 	return NULL;

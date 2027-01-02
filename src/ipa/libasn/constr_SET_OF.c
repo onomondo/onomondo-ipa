@@ -6,6 +6,7 @@
 #include <asn_internal.h>
 #include <constr_SET_OF.h>
 #include <asn_SET_OF.h>
+#include <constr_SEQUENCE_OF.h>
 
 /*
  * Number of bytes left for this structure.
@@ -1185,7 +1186,7 @@ asn_TYPE_operation_t asn_OP_SET_OF = {
 	SET_OF_print,
 	SET_OF_compare,
 	SET_OF_decode_ber,
-	SET_OF_encode_der,
+	SEQUENCE_OF_encode_der,    /* As stored: a set is only ever part of signed data */
 	SET_OF_decode_xer,
 	SET_OF_encode_xer,
 #ifdef ASN_DISABLE_OER_SUPPORT

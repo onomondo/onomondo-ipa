@@ -18,6 +18,10 @@
 #include "utils.h"
 #include "length.h"
 
+#if defined(SHOW_ASN_OUTPUT) && defined(ASN_DISABLE_PRINT_SUPPORT)
+#error "SHOW_ASN_OUTPUT needs libasn print support; do not define ASN_DISABLE_PRINT_SUPPORT with it"
+#endif
+
 /* \! Lookup a numeric value in a num to string map and return the corresponding string.
  *  \param[in] map pointer num to str map.
  *  \param[in] num numeric value of the string to look up.
@@ -38,7 +42,8 @@ const char *ipa_str_from_num(const struct num_str_map *map, long num, const char
  *  \param[in] data pointer to binary data.
  *  \param[in] len length of binary data.
  *  \returns pointer to generated human readable string. */
-#define IPA_HEXDUMP_MAX 4
+/* ring of 2: no call site evaluates more than two hexdumps per statement */
+#define IPA_HEXDUMP_MAX 2
 #define IPA_HEXDUMP_BUFSIZE 256
 char *ipa_hexdump(const uint8_t *data, size_t len)
 {
@@ -162,6 +167,46 @@ int ipa_asn1c_consume_bytes_cb(const void *buffer, size_t size, void *priv)
 	}
 
 	ipa_buf_cpy(buf_encoded, buffer, size);
+
+	return 0;
+}
+
+/*! DER-encode a structure into an ipa_buf that is sized upfront (appending).
+ *  \param[in] td asn1c type descriptor of the structure to encode.
+ *  \param[in] struct_ptr pointer to the structure to encode.
+ *  \param[inout] buf_encoded_ptr pointer to a pointer to the destination
+ *  ipa_buf; *buf_encoded_ptr may be NULL, then a new buffer is allocated.
+ *  \returns 0 on success, -EINVAL on error.
+ *
+ *  A size-only encoder pass determines the exact space needed, so the
+ *  destination buffer is (re)allocated once instead of growing through
+ *  repeated reallocations (each of which briefly holds old + new buffer). */
+int ipa_asn1c_der_encode(const struct asn_TYPE_descriptor_s *td, const void *struct_ptr,
+			 struct ipa_buf **buf_encoded_ptr)
+{
+	struct ipa_buf *buf_encoded = *buf_encoded_ptr;
+	asn_enc_rval_t rc;
+	size_t used;
+
+	/* Size-only pass (no consume callback). */
+	rc = der_encode(td, struct_ptr, NULL, NULL);
+	if (rc.encoded <= 0)
+		return -EINVAL;
+
+	used = buf_encoded ? buf_encoded->len : 0;
+	if (!buf_encoded) {
+		buf_encoded = ipa_buf_alloc(rc.encoded);
+		assert(buf_encoded);
+		*buf_encoded_ptr = buf_encoded;
+	} else if (buf_encoded->data_len < used + rc.encoded) {
+		buf_encoded = ipa_buf_realloc(buf_encoded, used + rc.encoded);
+		assert(buf_encoded);
+		*buf_encoded_ptr = buf_encoded;
+	}
+
+	rc = der_encode(td, struct_ptr, ipa_asn1c_consume_bytes_cb, buf_encoded_ptr);
+	if (rc.encoded <= 0)
+		return -EINVAL;
 
 	return 0;
 }
@@ -295,108 +340,6 @@ bool ipa_tag_in_taglist(uint16_t tag, const struct ipa_buf *tag_list)
 	}
 
 	return false;
-}
-
-/* Returns the header length (offset to the value part), 0 on error. A valid
- * BER TLV header is never shorter than 2 bytes, so 0 is unambiguous. */
-static size_t parse_btlv_hdr(size_t *len, uint16_t *tag, uint8_t *data, size_t data_len)
-{
-	uint8_t tag_len = 1;
-	size_t value_len = 0;
-	uint8_t len_bytes;
-	size_t skip_len = 0;
-	unsigned int i;
-
-	/* decode tag; a header also needs at least one length byte */
-	if (data_len < 2)
-		return 0;
-	if ((*data & 0x1f) == 0x1f)
-		tag_len = 2;
-	if (data_len <= tag_len)
-		return 0;
-	if (tag && tag_len == 1) {
-		*tag = *data;
-	} else if (tag && tag_len == 2) {
-		*tag = (*data) << 8;
-		*tag |= *(data + 1);
-	}
-	data += tag_len;
-	data_len -= tag_len;
-	skip_len += tag_len;
-
-	/* decode length */
-	if (*data <= 0x7f) {
-		if (data_len < 1)
-			return 0;
-		value_len = *data;
-		data++;
-		data_len--;
-		skip_len++;
-	} else {
-		len_bytes = *data & 0x7f;
-		if (len_bytes == 0 || len_bytes > 4)
-			return 0;
-		if (data_len < 1)
-			return 0;
-		data++;
-		data_len--;
-		skip_len++;
-		value_len = 0;
-		for (i = 0; i < len_bytes; i++) {
-			value_len <<= 8;
-			if (data_len < 1)
-				return 0;
-			value_len |= *data;
-			data++;
-			data_len--;
-			skip_len++;
-		}
-	}
-
-	if (len)
-		*len = value_len;
-
-	return skip_len;
-}
-
-/*! Parse a BER TLV tag from an ipa_buf.
- *  \param[out] len length as specified in the TLV header (caller may pass NULL if not interested).
- *  \param[out] tag tag value from the TLV header (caller may pass NULL if not interested).
- *  \returns total length of the TLV header (offset to the beginning of the value part), 0 on error. */
-size_t ipa_parse_btlv_hdr(size_t *len, uint16_t *tag, struct ipa_buf *buf)
-{
-	return parse_btlv_hdr(len, tag, buf->data, buf->len);
-}
-
-/*! Strip a TLV envelope (if it is present) from a buffer.
- *  \param[inout] buf ipa_buf that contains the data to be stripped
- *  \param[in] envelope_tag tag of the envelope (as a verification so we won't strip random data).
- *  \returns new length of the data. */
-int ipa_strip_tlv_envelope(uint8_t *data, size_t data_len, uint16_t envelope_tag)
-{
-	size_t chop_bytes = 0;
-	uint16_t tlv_tag = 0;
-
-	chop_bytes = parse_btlv_hdr(NULL, &tlv_tag, data, data_len);
-
-	/* The header is invalid, this indicates that this buffer has no TLV header, so the envelope we looking for
-	 * is also not present. */
-	if (chop_bytes == 0)
-		return data_len;
-
-	/* The header is valid, but the TLV tag does not match, so the envelope we
-	 * looking for is not present either. */
-	if (tlv_tag != envelope_tag)
-		return data_len;
-
-	/* The number of bytes to be chopped exceeds the data length, something can not be right, so we better
-	 * do not touch the buffer */
-	if (chop_bytes > data_len)
-		return data_len;
-
-	/* Chop bytes and return new data length */
-	memmove(data, data + chop_bytes, data_len - chop_bytes);
-	return data_len - chop_bytes;
 }
 
 static bool is_hex(char hex_digit)

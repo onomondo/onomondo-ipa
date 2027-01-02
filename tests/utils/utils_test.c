@@ -8,11 +8,13 @@
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 #include <onomondo/ipa/utils.h>
 #include <onomondo/ipa/ipad.h>
 #include "src/ipa/libipa/utils.h"
 #include "src/ipa/libipa/context.h"
 #include <GetEimPackageResponse.h>
+#include <GeneralizedTime.h>
 
 void ipa_tag_in_taglist_test(void)
 {
@@ -167,6 +169,18 @@ void nested_unknown_test(void)
 	ASN_STRUCT_FREE(asn_DEF_GetEimPackageResponse, st);
 }
 
+/* A date in signed data is encoded as it was received, also in a form that DER does not allow */
+static void date_as_stored_test(void)
+{
+	char date[] = "20990101010000+0100";
+	GeneralizedTime_t t = { .buf = (uint8_t *)date, .size = sizeof(date) - 1 };
+	struct ipa_buf *enc = NULL;
+
+	assert(der_encode(&asn_DEF_GeneralizedTime, &t, ipa_asn1c_consume_bytes_cb, &enc).encoded == sizeof(date) + 1);
+	assert(enc->data[0] == 0x18 && !memcmp(enc->data + 2, date, sizeof(date) - 1));
+	IPA_FREE(enc);
+}
+
 int main(int argc, char **argv)
 {
 	ipa_tag_in_taglist_test();
@@ -174,6 +188,7 @@ int main(int argc, char **argv)
 	nested_unknown_test();
 	ipa_asn1c_consume_bytes_cb_test();
 	ipa_parse_btlv_hdr_test();
+	date_as_stored_test();
 	return 0;
 }
 

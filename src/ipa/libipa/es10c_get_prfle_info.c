@@ -86,9 +86,7 @@ static int dec_get_prfle_info_res(struct ipa_es10c_get_prfle_info_res *res, cons
 	switch (asn->present) {
 	case ProfileInfoListResponse_PR_profileInfoListError:
 		res->prfle_info_list_err = asn->choice.profileInfoListError;
-		IPA_LOGP_ES10X("GetProfilesInfo", LERROR, "function failed with error code %ld=%s!\n",
-			       res->prfle_info_list_err,
-			       ipa_str_from_num(error_code_strings, res->prfle_info_list_err, "(unknown)"));
+		IPA_ES10X_LOG_RESULT("GetProfilesInfo", IPA_ES10X_ERR, res->prfle_info_list_err, error_code_strings);
 		break;
 	case ProfileInfoListResponse_PR_profileInfoListOk:
 		/* Nothing to do */
@@ -114,9 +112,8 @@ static int dec_get_prfle_info_res_sgp32(struct ipa_es10c_get_prfle_info_res *res
 	switch (asn->present) {
 	case SGP32_ProfileInfoListResponse_PR_profileInfoListError:
 		res->prfle_info_list_err = asn->choice.profileInfoListError;
-		IPA_LOGP_ES10X("GetProfilesInfo", LERROR, "function failed with error code %ld=%s!\n",
-			       res->prfle_info_list_err,
-			       ipa_str_from_num(error_code_strings_sgp32, res->prfle_info_list_err, "(unknown)"));
+		IPA_ES10X_LOG_RESULT("GetProfilesInfo", IPA_ES10X_ERR, res->prfle_info_list_err,
+				     error_code_strings_sgp32);
 		break;
 	case SGP32_ProfileInfoListResponse_PR_profileInfoListOk:
 		/* Nothing to do */
@@ -158,7 +155,6 @@ static void find_currently_active_prfle(struct ipa_es10c_get_prfle_info_res *res
 struct ipa_es10c_get_prfle_info_res *ipa_es10c_get_prfle_info(struct ipa_context *ctx,
 							      const struct ipa_es10c_get_prfle_info_req *req)
 {
-	struct ipa_buf *es10c_req = NULL;
 	struct ipa_buf *es10c_res = NULL;
 	struct ipa_es10c_get_prfle_info_res *res = IPA_ALLOC_ZERO(struct ipa_es10c_get_prfle_info_res);
 	int rc;
@@ -167,17 +163,9 @@ struct ipa_es10c_get_prfle_info_res *ipa_es10c_get_prfle_info(struct ipa_context
 	if (!req)
 		req = &req_all;
 
-	es10c_req = ipa_es10x_req_enc(&asn_DEF_ProfileInfoListRequest, &req->req, "GetProfilesInfo");
-	if (!es10c_req) {
-		IPA_LOGP_ES10X("GetProfilesInfo", LERROR, "unable to encode Es10c request\n");
+	es10c_res = ipa_es10x_transceive(ctx, &asn_DEF_ProfileInfoListRequest, &req->req, "GetProfilesInfo");
+	if (!es10c_res)
 		goto error;
-	}
-
-	es10c_res = ipa_euicc_transceive_es10x(ctx, es10c_req);
-	if (!es10c_res) {
-		IPA_LOGP_ES10X("GetProfilesInfo", LERROR, "no Es10c response\n");
-		goto error;
-	}
 
 	if (ctx->cfg->iot_euicc_emu_enabled) {
 		IPA_LOGP_ES10X(
@@ -192,11 +180,9 @@ struct ipa_es10c_get_prfle_info_res *ipa_es10c_get_prfle_info(struct ipa_context
 
 	find_currently_active_prfle(res);
 
-	IPA_FREE(es10c_req);
 	IPA_FREE(es10c_res);
 	return res;
 error:
-	IPA_FREE(es10c_req);
 	IPA_FREE(es10c_res);
 	ipa_es10c_get_prfle_info_res_free(res);
 	return NULL;

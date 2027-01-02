@@ -35,6 +35,7 @@ if(USE_SYSTEM_HEAP AND NOT MEM_EMIT_DEBUG)
   add_definitions(-DIPA_USE_SYSTEM_HEAP)
 endif()
 
+include(sources.cmake)
 add_subdirectory(src)
 
 include(CTest)

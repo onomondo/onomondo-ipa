@@ -74,13 +74,16 @@ static size_t store_response_cb(void *ptr, size_t size, size_t nmemb, void *clie
  *  \param[inout] http_ctx HTTP client context.
  *  \param[in] req buffer with HTTP request (POST).
  *  \param[in] url URL with HTTP request.
- *  \returns HTTP response on success, NULL on failure. */
+ *  \returns HTTP response on success, NULL on failure (errno is EPROTO when the eIM was reached). */
 struct ipa_buf *ipa_http_req(void *http_ctx, const struct ipa_buf *req, const char *url)
 {
 	struct http_ctx *ctx = http_ctx;
 	CURLcode rc;
 	struct curl_slist *list = NULL;
 	struct ipa_buf *res = ipa_buf_alloc(IPA_LEN_HTTP_RESPONSE_BUF);
+	long status = 0;
+	curl_off_t ready = 0;
+	int err = EIO;
 
 	assert(ctx->initialized);
 
@@ -98,6 +101,13 @@ struct ipa_buf *ipa_http_req(void *http_ctx, const struct ipa_buf *req, const ch
 			IPA_LOGP(SHTTP, LERROR, "internal HTTP-client failure: %s\n", curl_easy_strerror(rc));
 			goto error;
 		}
+	}
+
+	/* SGP.32, section 2.6.3 */
+	rc = curl_easy_setopt(ctx->curl, CURLOPT_SSLVERSION, (long)CURL_SSLVERSION_TLSv1_2);
+	if (rc != CURLE_OK) {
+		IPA_LOGP(SHTTP, LERROR, "internal HTTP-client failure: %s\n", curl_easy_strerror(rc));
+		goto error;
 	}
 
 	if (ctx->no_verif) {
@@ -161,6 +171,17 @@ struct ipa_buf *ipa_http_req(void *http_ctx, const struct ipa_buf *req, const ch
 	}
 
 	rc = curl_easy_perform(ctx->curl);
+	curl_easy_getinfo(ctx->curl, CURLINFO_RESPONSE_CODE, &status);
+	/* The time until the (TLS) connection stood, 0 if it never did */
+	curl_easy_getinfo(ctx->curl, CURLINFO_PRETRANSFER_TIME_T, &ready);
+	if (ready || status)
+		err = EPROTO;
+	else if (rc == CURLE_OUT_OF_MEMORY)
+		err = ENOMEM;
+	if (status && status / 100 != 2) {
+		IPA_LOGP(SHTTP, LERROR, "HTTP status %ld\n", status);
+		goto error;
+	}
 	if (rc != CURLE_OK) {
 		IPA_LOGP(SHTTP, LERROR, "HTTP request to %s failed: %s\n", url, curl_easy_strerror(rc));
 		goto error;
@@ -173,6 +194,7 @@ error:
 	ipa_http_close(http_ctx);
 	curl_slist_free_all(list);
 	ipa_buf_free(res);
+	errno = err;
 	return NULL;
 }
 

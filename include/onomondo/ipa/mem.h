@@ -22,10 +22,16 @@
 /* Memory port, provided by the platform. Contract: size 0 allocates a minimal
  * valid object (never NULL-on-0), realloc(NULL, n) == malloc(n), free(NULL)
  * is a no-op. */
+#ifdef __cplusplus
+extern "C" {
+#endif
 void *ipa_port_malloc(size_t size);
 void *ipa_port_calloc(size_t nmemb, size_t size);
 void *ipa_port_realloc(void *ptr, size_t size);
 void ipa_port_free(void *ptr);
+#ifdef __cplusplus
+}
+#endif
 #define IPA_ALLOC_N(n) ipa_port_malloc(n)
 #define IPA_CALLOC(nmemb, n) ipa_port_calloc(nmemb, n)
 #define IPA_REALLOC(obj, n) ipa_port_realloc(obj, n)

@@ -9,7 +9,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <assert.h>
-#include <unistd.h>
 #include <onomondo/ipa/ipad.h>
 #include <onomondo/ipa/log.h>
 #include <onomondo/ipa/http.h>
@@ -22,32 +21,20 @@
 #define PREFIX_HTTPS "https://"
 #define SUFFIX "/gsma/rsp2/asn1"
 
-/*! Read the configured eIM URL (FQDN).
+/*! Build the eIM URL from the configured eIM FQDN.
  *  \param[in] ctx pointer to ipa_context.
- *  \returns pointer to eIM URL (statically allocated, do not free). */
+ *  \returns newly allocated string (free with IPA_FREE), NULL when no eIM FQDN is configured. */
 char *ipa_esipa_get_eim_url(struct ipa_context *ctx)
 {
-	static char eim_url[IPA_ESIPA_URL_MAXLEN];
-	size_t url_len = 0;
+	const char *prefix = ctx->cfg->eim_disable_ssl ? PREFIX_HTTP : PREFIX_HTTPS;
+	char *eim_url;
 
-	memset(eim_url, 0, sizeof(eim_url));
-
-	/* Make sure we have a reasonable minimum of space available */
-	assert(sizeof(eim_url) > 255);
-
-	if (ctx->cfg->eim_disable_ssl)
-		strcpy(eim_url, PREFIX_HTTP);
-	else
-		strcpy(eim_url, PREFIX_HTTPS);
-
-	/* Be sure we don't accidentally overrun the buffer */
-	url_len = strlen(eim_url);
 	if (!ctx->eim_fqdn)
 		return NULL;
-	url_len += strlen(ctx->eim_fqdn);
-	url_len += strlen(SUFFIX);
-	assert(url_len < sizeof(eim_url));
-
+	eim_url = IPA_ALLOC_N(strlen(prefix) + strlen(ctx->eim_fqdn) + strlen(SUFFIX) + 1);
+	if (!eim_url)
+		return NULL;
+	strcpy(eim_url, prefix);
 	strcat(eim_url, ctx->eim_fqdn);
 	strcat(eim_url, SUFFIX);
 
@@ -74,7 +61,8 @@ struct EsipaMessageFromEimToIpa *ipa_esipa_msg_to_ipa_dec(const struct ipa_buf *
 	}
 
 	IPA_LOGP_ESIPA(function_name, LDEBUG, "ESipa message received from eIM:\n");
-	ipa_buf_hexdump_multiline(msg_to_ipa_encoded, 64, 1, SESIPA, LDEBUG);
+	if (IPA_LOG_ENABLED(LDEBUG))
+		ipa_buf_hexdump_multiline(msg_to_ipa_encoded, 64, 1, SESIPA, LDEBUG);
 
 	rc = ber_decode(0, &asn_DEF_EsipaMessageFromEimToIpa, (void **)&msg_to_ipa, msg_to_ipa_encoded->data,
 			msg_to_ipa_encoded->len);
@@ -116,7 +104,6 @@ struct EsipaMessageFromEimToIpa *ipa_esipa_msg_to_ipa_dec(const struct ipa_buf *
 struct ipa_buf *ipa_esipa_msg_to_eim_enc(const struct EsipaMessageFromIpaToEim *msg_to_eim, const char *function_name)
 {
 	struct ipa_buf *buf_encoded = NULL;
-	asn_enc_rval_t rc;
 
 	assert(msg_to_eim);
 	assert(msg_to_eim != EsipaMessageFromIpaToEim_PR_NOTHING);
@@ -124,15 +111,15 @@ struct ipa_buf *ipa_esipa_msg_to_eim_enc(const struct EsipaMessageFromIpaToEim *
 	IPA_LOGP_ESIPA(function_name, LDEBUG, "ESipa message that will be sent to eIM:\n");
 	ipa_asn1c_dump(&asn_DEF_EsipaMessageFromIpaToEim, msg_to_eim, 1, SESIPA, LDEBUG);
 
-	rc = der_encode(&asn_DEF_EsipaMessageFromIpaToEim, msg_to_eim, ipa_asn1c_consume_bytes_cb, &buf_encoded);
-	if (rc.encoded <= 0) {
-		IPA_LOGP_ESIPA(function_name, LERROR, "cannot encode eIM request! rc = %zd\n", rc.encoded);
+	if (ipa_asn1c_der_encode(&asn_DEF_EsipaMessageFromIpaToEim, msg_to_eim, &buf_encoded) != 0) {
+		IPA_LOGP_ESIPA(function_name, LERROR, "cannot encode eIM request!\n");
 		IPA_FREE(buf_encoded);
 		return NULL;
 	}
 
 	IPA_LOGP(SES10X, LDEBUG, " encoded ASN.1:\n");
-	ipa_buf_hexdump_multiline(buf_encoded, 64, 1, SESIPA, LDEBUG);
+	if (IPA_LOG_ENABLED(LDEBUG))
+		ipa_buf_hexdump_multiline(buf_encoded, 64, 1, SESIPA, LDEBUG);
 
 	return buf_encoded;
 }
@@ -144,7 +131,8 @@ struct ipa_buf *ipa_esipa_msg_to_eim_enc(const struct EsipaMessageFromIpaToEim *
  *  \returns pointer newly allocated ipa_buf that contains the encoded response from the eIM, NULL on error. */
 struct ipa_buf *ipa_esipa_req(struct ipa_context *ctx, const struct ipa_buf *esipa_req, const char *function_name)
 {
-	struct ipa_buf *esipa_res;
+	struct ipa_buf *esipa_res = NULL;
+	char *eim_url;
 	unsigned int i;
 	unsigned int wait_time;
 
@@ -153,10 +141,11 @@ struct ipa_buf *ipa_esipa_req(struct ipa_context *ctx, const struct ipa_buf *esi
 		return NULL;
 	}
 
+	eim_url = ipa_esipa_get_eim_url(ctx);
 	for (i = 0; i < ctx->cfg->esipa_req_retries + 1; i++) {
 		IPA_LOGP_ESIPA(function_name, LDEBUG, "sending %zu bytes to eIM (buffer size: %zu bytes)\n",
 			       esipa_req->len, esipa_req->data_len);
-		esipa_res = ipa_http_req(ctx->http_ctx, esipa_req, ipa_esipa_get_eim_url(ctx));
+		esipa_res = ipa_http_req(ctx->http_ctx, esipa_req, eim_url);
 		if (!esipa_res && ctx->cfg->esipa_req_retries == 0) {
 			IPA_LOGP_ESIPA(function_name, LERROR, "eIM request failed!\n");
 			goto error;
@@ -168,7 +157,7 @@ struct ipa_buf *ipa_esipa_req(struct ipa_context *ctx, const struct ipa_buf *esi
 			wait_time = (i + 1) * (i + 1);
 			IPA_LOGP_ESIPA(function_name, LERROR, "eIM request failed, will retry in %u seconds...!\n",
 				       wait_time);
-			sleep(wait_time);
+			ipa_sleep(wait_time);
 		} else {
 			/* Successful request */
 			IPA_LOGP_ESIPA(function_name, LDEBUG, "received %zu bytes from eIM (buffer size: %zu bytes)\n",
@@ -177,9 +166,11 @@ struct ipa_buf *ipa_esipa_req(struct ipa_context *ctx, const struct ipa_buf *esi
 		}
 	}
 
+	IPA_FREE(eim_url);
 	return esipa_res;
 error:
 	ctx->check_http = true;
+	IPA_FREE(eim_url);
 	IPA_FREE(esipa_res);
 	return NULL;
 }

@@ -41,13 +41,7 @@ static int dec_enable_prfle_res(struct ipa_es10c_enable_prfle_res *res, const st
 	if (!asn)
 		return -EINVAL;
 
-	if (asn->enableResult != EnableProfileResponse__enableResult_ok) {
-		IPA_LOGP_ES10X("EnableProfile", LERROR, "function failed with error code %ld=%s!\n", asn->enableResult,
-			       ipa_str_from_num(error_code_strings, asn->enableResult, "(unknown)"));
-	} else {
-		IPA_LOGP_ES10X("EnableProfile", LERROR, "function succeeded with status code %ld=%s!\n",
-			       asn->enableResult, ipa_str_from_num(error_code_strings, asn->enableResult, "(unknown)"));
-	}
+	IPA_ES10X_LOG_RESULT("EnableProfile", 0, asn->enableResult, error_code_strings);
 
 	res->res = asn;
 	return 0;
@@ -60,32 +54,21 @@ static int dec_enable_prfle_res(struct ipa_es10c_enable_prfle_res *res, const st
 struct ipa_es10c_enable_prfle_res *ipa_es10c_enable_prfle(struct ipa_context *ctx,
 							  const struct ipa_es10c_enable_prfle_req *req)
 {
-	struct ipa_buf *es10c_req = NULL;
 	struct ipa_buf *es10c_res = NULL;
 	struct ipa_es10c_enable_prfle_res *res = IPA_ALLOC_ZERO(struct ipa_es10c_enable_prfle_res);
 	int rc;
 
-	es10c_req = ipa_es10x_req_enc(&asn_DEF_EnableProfileRequest, &req->req, "EnableProfile");
-	if (!es10c_req) {
-		IPA_LOGP_ES10X("EnableProfile", LERROR, "unable to encode Es10c request\n");
+	es10c_res = ipa_es10x_transceive(ctx, &asn_DEF_EnableProfileRequest, &req->req, "EnableProfile");
+	if (!es10c_res)
 		goto error;
-	}
-
-	es10c_res = ipa_euicc_transceive_es10x(ctx, es10c_req);
-	if (!es10c_res) {
-		IPA_LOGP_ES10X("EnableProfile", LERROR, "no Es10c response\n");
-		goto error;
-	}
 
 	rc = dec_enable_prfle_res(res, es10c_res);
 	if (rc < 0)
 		goto error;
 
-	IPA_FREE(es10c_req);
 	IPA_FREE(es10c_res);
 	return res;
 error:
-	IPA_FREE(es10c_req);
 	IPA_FREE(es10c_res);
 	ipa_es10c_enable_prfle_res_free(res);
 	return NULL;

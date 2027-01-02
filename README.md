@@ -33,9 +33,10 @@ Installation
 ### Dependencies
 
 The IPAd core implementation (libasn, libipa) is written in a way so that it has no dependencies other than a c99 compliant
-C-compiler. However, onomondo-ipa still requires platform dependent modules that allow it to make HTTP(s) requests and
-to access the eUICC via some sort of smart card reader. This repository ships with a sample implementation of those
-platform-dependent modules that can run on a standard Linux system:
+C-compiler. An embedded C library, newlib or picolibc, is enough. However, onomondo-ipa still requires platform dependent
+modules that allow it to make HTTP(s) requests and to access the eUICC via some sort of smart card reader. This
+repository ships with a sample implementation of those platform-dependent modules that can run on a standard Linux
+system:
 
 * `http.c`: Contains a libcurl based implementation to make HTTP(s) requests.
 * `scard.c`: Contains a libpcsclite based implementation to access the eUICC.
@@ -83,9 +84,14 @@ use this option to compile onomondo-ipa for 32-BIT x86 architectures,
 see also GCC manual, section 3.19.54 x86 Options.
 
 libasn is generated without OER/PER support (see `asn1/regenerate_libasn.sh`). Code that includes its
-headers must define `ASN_DISABLE_OER_SUPPORT` and `ASN_DISABLE_PER_SUPPORT`; the `libasn` CMake target
-exports both, so linking it is enough. It is also generated with `-fno-constraints`: no constraint-checking
+headers must be built with the definitions in `IPA_LIBASN_DEFS` (`sources.cmake`); the `libasn` CMake target
+exports them, so linking it is enough. It is also generated with `-fno-constraints`: no constraint-checking
 code exists and `asn_check_constraints()` must not be called; libipa validates the sizes it relies on itself.
+
+#### In a firmware
+
+A firmware compiles the library with its own build system. `sources.cmake` lists the sources and the definitions. The
+firmware provides the platform functions declared in `http.h`, `scard.h` and `mem.h`.
 
 
 Usage
